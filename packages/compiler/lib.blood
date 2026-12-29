@@ -1405,3 +1405,15 @@ test "compiler check ownership ok" {
     let r: SemanticResult = check_ownership("let x = 1; let y = move x")
     assert r.ok
 }
+
+pub fn compile_component(move name: str, move render_src: str, move hydrate_src: str) -> str {
+    let render_js: str = compile_expr(render_src)
+    let hydrate_js: str = compile_expr(hydrate_src)
+    "function render_${name}() { return ${render_js}; }\\nfunction hydrate_${name}() { ${hydrate_js}; }\\nexport { render_${name}, hydrate_${name} };"
+}
+
+test "compiler compile component" {
+    let js: str = compile_component("Counter", "\"<div>0</div>\"", "document.querySelector('div')")
+    assert js.contains("render_Counter")
+    assert js.contains("hydrate_Counter")
+}
