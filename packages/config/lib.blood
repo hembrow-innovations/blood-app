@@ -48,3 +48,11 @@ pub fn spa_mode(enabled: bool) -> str {
 test "config spa mode" {
     assert spa_mode(true) == "spa"
 }
+
+pub fn log_level(move level: str) -> str {
+    level
+}
+
+test "config log level" {
+    assert log_level("info") == "info"
+}
