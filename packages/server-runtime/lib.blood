@@ -30,6 +30,9 @@ priv layer HelloWebApp: http.App needs { std.sys.Fs } {
         b.add(http.Method.Get, "/island", 24u32)?
         b.add(http.Method.Get, "/island.js", 25u32)?
         b.add(http.Method.Get, "/ppr", 26u32)?
+        b.add(http.Method.Get, "/http/shutdown", 32u32)?
+        b.add(http.Method.Get, "/http/health", 33u32)?
+        b.add(http.Method.Get, "/http/reset", 34u32)?
         b.add(http.Method.Get, "/middleware", 27u32)?
         b.add(http.Method.Get, "/health", 28u32)?
         b.add(http.Method.Get, "/ready", 29u32)?
@@ -197,6 +200,21 @@ priv layer HelloWebApp: http.App needs { std.sys.Fs } {
             },
             28u32 => http.Response.ok(health()),
             29u32 => http.Response.ok(ready(true)),
+            32u32 => {
+                begin_shutdown() ?? ()
+                http.Response { status: 202u16, content_type: "text/plain", headers: "", body: http.Body.Text("shutdown:accepted") }
+            },
+            33u32 => {
+                if is_draining() ?? false {
+                    http.Response { status: 503u16, content_type: "text/plain", headers: "", body: http.Body.Text("draining") }
+                } else {
+                    http.Response.ok("ok")
+                }
+            },
+            34u32 => {
+                reset_shutdown() ?? ()
+                http.Response.ok("reset")
+            },
             _ => http.Response.ok(dispatch_server_fn("greet", "world")),
         }
     }
@@ -230,7 +248,7 @@ test "server generated js" {
 pub fn main() needs { std.sys.Stdio, std.sys.Env, std.sys.Fs, std.sys.Net, std.sys.Poll, std.sys.Clock } fails { std.sys.IoError, http.RouteConflict } {
     let args: Vec<str> = std.os.args()
     if args.len() > 0u64 && args[0] == "compile" {
-        let src: str = "pub struct Counter { value: i64 }\npub fn render() -> str { \"<button>0</button>\" }\npub fn inc() -> str { let btn = document.querySelector(\"button\"); if btn != null { btn.textContent = \"1\" } \"ok\" }\npub fn hydrate() -> str { let btn = document.querySelector(\"button\"); if btn != null { btn.addEventListener(\"click\", inc) } \"document.querySelector('button').addEventListener('click', inc)\" }\npub async fn load() -> i64 { await fetch_value() }\npub fn fetch_value() -> i64 { 42 }\npub fn sum(n: i64) -> i64 { let mut total: i64 = 0; let mut i: i64 = 0; while i < n { total = total + i; i = i + 1 } total }"
+        let src: str = "pub struct Counter { value: i64 }\npub fn render() -> str { \"<button>0</button>\" }\npub fn inc() -> str { let btn = document.querySelector(\"button\"); if btn != null { btn.textContent = \"1\" } \"ok\" }\npub fn hydrate() -> str { let btn = document.querySelector(\"button\"); if btn != null { btn.addEventListener(\"click\", inc) } \"document.querySelector('button').addEventListener('click', inc)\" }\npub async fn load() -> i64 { await fetch_value() }\npub fn fetch_value() -> i64 { 42 }\npub fn sum(n: i64) -> i64 { let total: i64 = 0; let i: i64 = 0; while i < n { total = total + i; i = i + 1 } total }"
         let js: str = compiler.compile_module(src)
         std.sys.Stdio.write_out(js)?
         return
@@ -588,4 +606,33 @@ test "server log request" {
 test "server ready" {
     assert ready(true) == "ready"
     assert ready(false) == "not-ready"
+}
+
+pub fn websocket_accept(move key: str) -> str {
+    http.websocket_accept_key(key)
+}
+
+test "server websocket accept" {
+    assert websocket_accept("dGhlIHNhbXBsZSBub25jZQ==") == "s3pPLMBiTxaQ9kYGzzhZRbK+xOo="
+}
+
+pub fn draining_file() -> str {
+    "/tmp/scratchpad/blood-web-draining.txt"
+}
+
+pub fn is_draining() -> bool needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed } {
+    if std.sys.Fs.exists(draining_file())? {
+        let c: str = std.sys.Fs.read_text(draining_file())?
+        c.trim().len() > 0u64
+    } else {
+        false
+    }
+}
+
+pub fn begin_shutdown() needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed } {
+    std.sys.write_text(draining_file(), "1")?
+}
+
+pub fn reset_shutdown() needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed } {
+    std.sys.write_text(draining_file(), "")?
 }

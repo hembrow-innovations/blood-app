@@ -35,6 +35,6 @@ Continue type system, component reactivity/reconciliation, router typing, data/R
 - Metadata/SEO and dev-server HMR vertical slice: metadata document, canonical/OG/JSON-LD, HMR event stream, and browser verification.
 - Islands and partial prerendering vertical slice: lazy island boundary and PPR hole resolution with browser verification.
 - Middleware vertical slice: middleware pipeline, request context, logging, tracing, metrics, error response, health/readiness.
-- Production HTTP vertical slice: deflate compression, byte ranges, graceful shutdown endpoint, and protocol smoke verification.
+- Production HTTP vertical slice: deflate compression, byte ranges, graceful shutdown protocol, draining health checks, and protocol smoke verification.
 - Server action vertical slice: POST action with CSRF origin check, validation, pending/result handling, and browser smoke verifies `ACTION:action:Hello, Ada`.
 - Compiler typed IR vertical slice: IrType/IrExpr/IrFunction/IrModule, semantic lowering, differential smoke verifies generated behavior.
