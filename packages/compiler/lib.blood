@@ -398,6 +398,20 @@ pub fn parse_factor(src: str, pos: u64) -> (str, u64) {
         let cond: str = if inclusive { "${vname} <= ${end_expr}" } else { "${vname} < ${end_expr}" }
         return ("for (let ${vname} = ${start_expr}; ${cond}; ${vname}++) { ${body}; }", pp)
     }
+    // while loop
+    if b == 'w' && p + 5u64 < n && src[p..p+5u64].clone() == "while" {
+        let pp: u64 = p + 5u64
+        skip_ws(src, mut pp)
+        let (cond, p1) = parse_expr(src, pp)
+        pp = p1
+        skip_ws(src, mut pp)
+        if pp < n && src.byte(pp) == '{' { pp = pp + 1u64 }
+        let (body, p2) = parse_expr(src, pp)
+        pp = p2
+        skip_ws(src, mut pp)
+        if pp < n && src.byte(pp) == '}' { pp = pp + 1u64 }
+        return ("while (${cond}) { ${body}; }", pp)
+    }
     // if expression
     if b == 'i' && p + 2u64 < n && src[p..p+2u64].clone() == "if" {
         // parse if cond { then } else { else }
@@ -687,4 +701,9 @@ test "compile expr match" {
 test "compile expr for" {
     let js: str = compile_expr("for i in 0..3 { i }")
     assert js.contains("for (let i")
+}
+
+test "compile expr while" {
+    let js: str = compile_expr("while x > 0 { x }")
+    assert js.contains("while (")
 }
