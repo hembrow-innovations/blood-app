@@ -1,7 +1,15 @@
 namespace plugin
 
-pub fn version() -> str { "0.1.0" }
+pub struct Plugin {
+    pub name: str,
+    pub version: str,
+}
 
-test "plugin version" {
-    assert version() == "0.1.0"
+pub fn plugin(move name: str, move version: str) -> Plugin {
+    Plugin { name, version }
+}
+
+test "plugin create" {
+    let p: Plugin = plugin("x", "1.0.0")
+    assert p.name == "x"
 }
