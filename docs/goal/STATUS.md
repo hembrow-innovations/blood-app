@@ -1,24 +1,13 @@
 # Blood Web Goal Status
 
 ## Current phase
-Phase 0/1 — Bootstrap and walking skeleton (in progress)
-
-## Active requirement IDs
-SETUP-01..04, ARCH-01..04, COMP-01..05, ROUTE-01..02, DATA-01..02, SERV-01..02, BUILD-01..06, VERIFY-01..09
-
-## Completed IDs
-(none fully; packages scaffolded with minimal implementations)
+Phase 1/2 — Compiler foundations (in progress)
 
 ## Evidence
-- Blood 0.0.26, Clang 21
-- Workspace + 16 packages created
-- Compiler: tokenizer + expression/function compiler with tests
-- Server-runtime: HTTP app with test
-- Component: Element model
-- CLI builds to blood-web executable
-- blood check: ok
-- blood test: all passing
-- blood build: ok
+- Compiler: tokenizer, expression compiler (+,-,*,/,parens,idents,ints,strings,if,calls), function compiler
+- Packages: 16 scaffolded; server-runtime, component, client-runtime, config, router, data have real minimal models
+- CLI builds
+- All checks/tests pass
 
 ## Next actions
-Deepen compiler to full Blood subset, implement components/rendering/router/data/server features.
+Continue expanding compiler semantics, component model, router, data, server, build.
