@@ -1,7 +1,11 @@
 namespace rendering
 
-pub fn version() -> str { "0.1.0" }
 
-test "rendering version" {
-    assert version() == "0.1.0"
+pub fn render_to_string(move node: component.VNode) -> str {
+    component.render_to_string(node)
+}
+
+test "rendering delegates" {
+    let v: component.VNode = component.append_child(mut component.element("div"), component.text("hi"))
+    assert render_to_string(v) == "<div>hi</div>"
 }
