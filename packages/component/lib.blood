@@ -180,3 +180,16 @@ test "component transition" {
     let t: Transition = use_transition()
     assert !t.pending
 }
+
+pub struct Deferred<T> {
+    pub value: T,
+}
+
+pub fn use_deferred_int(value: i64) -> Deferred<i64> {
+    Deferred { value }
+}
+
+test "component deferred" {
+    let d: Deferred<i64> = use_deferred_int(5)
+    assert d.value == 5
+}
