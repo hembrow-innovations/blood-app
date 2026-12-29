@@ -71,3 +71,11 @@ test "data form action" {
     let f: FormAction = form_action("/submit", "POST")
     assert f.method == "POST"
 }
+
+pub fn sse_event(move event: str, move data: str) -> str {
+    "event: ${event}\\ndata: ${data}\\n\\n"
+}
+
+test "data sse event" {
+    assert sse_event("msg", "hi").contains("data: hi")
+}
