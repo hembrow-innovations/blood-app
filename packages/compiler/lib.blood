@@ -268,3 +268,72 @@ test "compile expr call" {
     let js: str = compile_expr("foo(1, 2 + 3)")
     assert js == "foo(1, (2 + 3))"
 }
+
+// --- Minimal function compiler ---
+
+pub fn tok_count(toks: Vec<Token>) -> u64 { toks.len() }
+
+pub fn compile_function(src: str) -> str {
+    let toks: Vec<Token> = tokenize(src)
+    let n: u64 = toks.len()
+    let pos: u64 = 0u64
+    // skip pub
+    if pos < n && toks[pos].kind == TokenKind.KeywordPub { pos = pos + 1u64 }
+    // expect fn
+    if pos < n && toks[pos].kind == TokenKind.KeywordFn { pos = pos + 1u64 }
+    // name
+    let name: str = if pos < n { toks[pos].text.clone() } else { "f" }
+    pos = pos + 1u64
+    // params
+    let params: str = ""
+    let first: bool = true
+    if pos < n && toks[pos].kind == TokenKind.LParen { pos = pos + 1u64 }
+    while pos < n && toks[pos].kind != TokenKind.RParen {
+        if toks[pos].kind == TokenKind.Ident {
+            if first { params = toks[pos].text.clone(); first = false }
+            else { params = "${params}, ${toks[pos].text}" }
+            pos = pos + 1u64
+            // skip : type
+            if pos < n && toks[pos].kind == TokenKind.Comma { pos = pos + 1u64; continue }
+            if pos < n && toks[pos].kind == TokenKind.Ident { 
+                // type name
+                pos = pos + 1u64 
+            }
+        } else {
+            pos = pos + 1u64
+        }
+        if pos < n && toks[pos].kind == TokenKind.Comma { pos = pos + 1u64; continue }
+        if pos < n && toks[pos].kind == TokenKind.RParen { break }
+    }
+    if pos < n && toks[pos].kind == TokenKind.RParen { pos = pos + 1u64 }
+    // skip -> type
+    while pos < n && toks[pos].kind != TokenKind.LBrace { pos = pos + 1u64 }
+    if pos < n && toks[pos].kind == TokenKind.LBrace { pos = pos + 1u64 }
+    // body: collect tokens until matching RBrace (naive: until RBrace)
+    let body_src: str = ""
+    let depth: u64 = 0u64
+    // We'll reconstruct from original? Instead, build expression string from tokens.
+    let expr_parts: Vec<str> = Vec.new()
+    while pos < n {
+        if toks[pos].kind == TokenKind.RBrace && depth == 0u64 { break }
+        if toks[pos].kind == TokenKind.LBrace { depth = depth + 1u64 }
+        if toks[pos].kind == TokenKind.RBrace { depth = depth - 1u64 }
+        expr_parts.push(toks[pos].text.clone())
+        pos = pos + 1u64
+    }
+    // join
+    let i: u64 = 0u64
+    while i < expr_parts.len() {
+        if i == 0u64 { body_src = expr_parts[i].clone() }
+        else { body_src = "${body_src} ${expr_parts[i]}" }
+        i = i + 1u64
+    }
+    let js_expr: str = compile_expr(body_src)
+    "function ${name}(${params}) {\n  return ${js_expr};\n}"
+}
+
+test "compile function" {
+    let js: str = compile_function("pub fn add(a: i64, b: i64) -> i64 { a + b }")
+    // just check contains
+    assert js.contains("function add")
+}
