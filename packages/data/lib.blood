@@ -177,3 +177,12 @@ pub fn upload_allowed(size: u64, limit: u64) -> bool {
 test "data upload allowed" {
     assert upload_allowed(10u64, 100u64)
 }
+
+pub fn safe_redirect(move path: str) -> bool {
+    path.starts_with("/") && !path.starts_with("//")
+}
+
+test "data safe redirect" {
+    assert safe_redirect("/home")
+    assert !safe_redirect("//evil.com")
+}
