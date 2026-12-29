@@ -102,3 +102,16 @@ test "component state" {
     let s: State<i64> = use_state_int(0)
     assert s.value == 0
 }
+
+pub struct Effect {
+    pub callback_name: str,
+}
+
+pub fn use_effect(move callback_name: str) -> Effect {
+    Effect { callback_name }
+}
+
+test "component effect" {
+    let e: Effect = use_effect("log")
+    assert e.callback_name == "log"
+}
