@@ -184,3 +184,9 @@ pub fn https_enabled(flag: bool) -> bool {
 test "server https enabled" {
     assert https_enabled(true)
 }
+
+test "server serves compiled module" {
+    let js: str = compiler.compile_module("pub struct Point { x: i64, y: i64 }\npub fn add(a: i64, b: i64) -> i64 { a + b }")
+    assert js.contains("class Point")
+    assert js.contains("function add")
+}
