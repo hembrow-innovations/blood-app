@@ -277,3 +277,26 @@ pub fn typed_link(move pattern: str, move params: str) -> str {
 test "router typed link" {
     assert typed_link("/users/{id}", "42") == "navigate('/users/{id}', 42)"
 }
+
+pub fn param_names(pattern: str) -> Vec<str> {
+    let segs: Vec<str> = split_segments(pattern)
+    let out: Vec<str> = Vec.new()
+    let i: u64 = 0u64
+    while i < segs.len() {
+        let seg: str = segs[i].clone()
+        if is_dynamic_segment(seg.clone()) {
+            // extract name between braces
+            let name: str = seg[1..seg.len()-1u64].clone()
+            out.push(name)
+        }
+        i = i + 1u64
+    }
+    out
+}
+
+test "router param names" {
+    let names: Vec<str> = param_names("/users/{id}/posts/{pid}")
+    assert names.len() == 2u64
+    assert names[0] == "id"
+    assert names[1] == "pid"
+}
