@@ -123,3 +123,12 @@ pub fn websocket_route(move path: str) -> str {
 test "router websocket route" {
     assert websocket_route("/ws") == "/ws"
 }
+
+pub fn routes_conflict(move a: str, move b: str) -> bool {
+    a == b
+}
+
+test "router conflict" {
+    assert routes_conflict("/a", "/a")
+    assert !routes_conflict("/a", "/b")
+}
