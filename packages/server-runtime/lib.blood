@@ -9,7 +9,11 @@ priv layer HelloWebApp: http.App {
     fn handle(mut req: http.Request) -> http.Response {
         if http.unmatched_response(req) is .Some(res) { return res }
         match req.route_id() {
-            0u32 => http.Response.ok("hello blood web"),
+            0u32 => {
+                let js: str = generated_js()
+                let html: str = "<!doctype html><html><body><script>${js}</script></body></html>"
+                http.Response.ok(move html)
+            },
             _ => http.Response.ok("api hello"),
         }
     }
