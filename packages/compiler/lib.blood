@@ -1063,3 +1063,9 @@ test "compile module type alias" {
     let js: str = compile_module(src)
     assert js.contains("function f")
 }
+
+test "compile module closures" {
+    let src: str = "pub fn apply(f: i64, x: i64) -> i64 { f }\npub fn main() -> i64 { let g = { y => y + 1 }; g(5) }"
+    let js: str = compile_module(src)
+    assert js.contains("=>")
+}
