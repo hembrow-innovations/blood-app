@@ -63,3 +63,12 @@ pub fn hydration_marker(move id: str) -> str {
 test "rendering hydration marker" {
     assert hydration_marker("root") == "<!--bw:root-->"
 }
+
+pub fn selective_hydration(enabled: bool) -> str {
+    if enabled { "hydrate" } else { "static" }
+}
+
+test "rendering selective hydration" {
+    assert selective_hydration(true) == "hydrate"
+    assert selective_hydration(false) == "static"
+}
