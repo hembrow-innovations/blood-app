@@ -79,3 +79,11 @@ pub fn sse_event(move event: str, move data: str) -> str {
 test "data sse event" {
     assert sse_event("msg", "hi").contains("data: hi")
 }
+
+pub fn cookie_header(move name: str, move value: str) -> str {
+    "Set-Cookie: ${name}=${value}; Path=/; HttpOnly"
+}
+
+test "data cookie header" {
+    assert cookie_header("sid", "abc").contains("Set-Cookie: sid=abc")
+}
