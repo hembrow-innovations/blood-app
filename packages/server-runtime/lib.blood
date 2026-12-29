@@ -144,3 +144,11 @@ pub fn timeout_ms(ms: u64) -> u64 {
 test "server timeout ms" {
     assert timeout_ms(5000u64) == 5000u64
 }
+
+pub fn connection_draining(enabled: bool) -> str {
+    if enabled { "draining" } else { "active" }
+}
+
+test "server connection draining" {
+    assert connection_draining(true) == "draining"
+}
