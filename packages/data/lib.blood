@@ -303,3 +303,29 @@ test "data form field" {
     assert form_field("name=Ada&x=1", "name") == "Ada"
     assert form_field("x=1", "name") == ""
 }
+
+pub fn validate_required(move value: str) -> bool {
+    value.trim().len() > 0u64
+}
+
+test "data validate required" {
+    assert validate_required("x")
+    assert !validate_required("   ")
+}
+
+pub fn validate_email(move value: str) -> bool {
+    value.contains("@") && value.contains(".")
+}
+
+test "data validate email" {
+    assert validate_email("a@b.com")
+    assert !validate_email("bad")
+}
+
+pub fn form_pending(enabled: bool) -> str {
+    if enabled { "pending" } else { "idle" }
+}
+
+test "data form pending" {
+    assert form_pending(true) == "pending"
+}

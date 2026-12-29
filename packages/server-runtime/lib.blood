@@ -33,6 +33,8 @@ priv layer HelloWebApp: http.App needs { std.sys.Fs } {
         b.add(http.Method.Get, "/http/shutdown", 32u32)?
         b.add(http.Method.Get, "/http/health", 33u32)?
         b.add(http.Method.Get, "/http/reset", 34u32)?
+        b.add(http.Method.Get, "/form", 35u32)?
+        b.add(http.Method.Post, "/api/form/submit", 36u32)?
         b.add(http.Method.Get, "/middleware", 27u32)?
         b.add(http.Method.Get, "/health", 28u32)?
         b.add(http.Method.Get, "/ready", 29u32)?
@@ -214,6 +216,22 @@ priv layer HelloWebApp: http.App needs { std.sys.Fs } {
             34u32 => {
                 reset_shutdown() ?? ()
                 http.Response.ok("reset")
+            },
+            35u32 => {
+                let html: str = "<!doctype html><html><body><form id='f' method='POST' action='/api/form/submit'><input name='name' value='Ada'><input name='email' value='ada@example.com'><button type='submit'>Submit</button></form><div id='status'>PENDING</div><script>fetch('/api/form/submit', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'name=Ada&email=ada@example.com' }).then((r) => r.text()).then((t) => { const s = document.getElementById('status'); if (s) { s.textContent = 'FORM:' + t; } }).catch((e) => { const s = document.getElementById('status'); if (s) { s.textContent = 'FORM:ERROR:' + e; } });</script></body></html>"
+                http.Response { status: 200u16, content_type: "text/html", headers: "", body: http.Body.Text(move html) }
+            },
+            36u32 => {
+                let body_str: str = std.text.from_utf8_slice(req.body_bytes()) ?? ""
+                let name: str = data.form_field(body_str.clone(), "name")
+                let email: str = data.form_field(body_str, "email")
+                if !data.validate_required(name.clone()) {
+                    http.Response { status: 400u16, content_type: "text/plain", headers: "", body: http.Body.Text("validation:name") }
+                } else if !data.validate_email(email.clone()) {
+                    http.Response { status: 400u16, content_type: "text/plain", headers: "", body: http.Body.Text("validation:email") }
+                } else {
+                    http.Response.ok("form:ok:${name}")
+                }
             },
             _ => http.Response.ok(dispatch_server_fn("greet", "world")),
         }
