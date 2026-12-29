@@ -1,20 +1,24 @@
 namespace dev_server
 
-priv layer DevApp: http.App {
-    fn routes(mut b: http.RouterBuilder) fails { http.RouteConflict } {
-        b.add(http.Method.Get, "/", 0u32)?
-    }
-    fn handle(mut req: http.Request) -> http.Response {
-        if http.unmatched_response(req) is .Some(res) { return res }
-        let js: str = compiler.compile_function("pub fn add(a: i64, b: i64) -> i64 { a + b }")
-        let html: str = "<!doctype html><html><body><script>${js}</script></body></html>"
-        http.Response.ok(move html)
-    }
+pub struct DevServer {
+    pub port: u16,
+    pub hmr: bool,
 }
 
-test "dev server serves" {
-    provide { DevApp } {
-        let r: http.Response = http.call(http.Method.Get, "/")
-        assert r.status == 200u16
-    }
+pub fn new(port: u16) -> DevServer {
+    DevServer { port, hmr: true }
+}
+
+pub fn hmr_update(move file: str) -> str {
+    "HMR:${file}"
+}
+
+test "dev server new" {
+    let d: DevServer = new(3000u16)
+    assert d.hmr
+    assert d.port == 3000u16
+}
+
+test "dev server hmr" {
+    assert hmr_update("app.blood") == "HMR:app.blood"
 }
