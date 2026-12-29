@@ -19,3 +19,4 @@
 - 2026-12-30: `blood --frozen build` -> workspace root requires entry; package entries build successfully (cli.main, server_runtime.main)
 - 2026-12-30: `blood-web agent sync --check` -> ok
 - 2026-12-30: scaffold smoke test -> check/test/build/run passed
+- 2026-12-30: `./scripts/browser_smoke.sh` -> Browser smoke: OK (render, hydration, async load, struct)
