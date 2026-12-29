@@ -1,9 +1,25 @@
 # Blood Web Goal Status
 
 ## Current phase
-Phase 2/3/4/5 — Foundations (in progress)
+Phase 0 evidence reconciliation plus Phase 2/3/4/5 foundations (in progress). No Definition of Done item is currently verified complete.
 
-## Evidence
+## Active requirement IDs
+- `SETUP-01`–`SETUP-04`: repository and toolchain evidence requires reconciliation.
+- `ARCH-01`–`ARCH-04`: compiler semantics, isolation, browser hosts, and incremental correctness.
+- `COMP-01`–`COMP-05`, `ROUTE-01`–`ROUTE-02`, `DATA-01`–`DATA-02`, `SERV-01`–`SERV-02`: existing vertical slices are not completion evidence for the full contracts.
+- `BUILD-01`–`BUILD-06`: current focus is `BUILD-03` minifier correctness and honest build evidence.
+- `VERIFY-01`–`VERIFY-09`, fixed constraints §2.1–§2.4, and `DOD-01`–`DOD-12`: open.
+
+## Reconciliation — 2026-12-30
+- Actual `BLOOD_NO_VERDICT_CACHE=1 blood --frozen check`: `ok: check`.
+- Latest sequential `blood --frozen build`: `ok: built blood_web.main -> blood_web`; `BLOOD_NO_VERDICT_CACHE=1 blood --frozen check`: `ok: check`; `BLOOD_NO_VERDICT_CACHE=1 blood --frozen test --release`: `listed=0 picked=308 executed=308 passed=308 failed=0 skipped=0 refused=0`.
+- `blood --frozen lint`: exit 1 with remaining warnings/advice in other packages; the earlier statement that all checks pass is withdrawn. Root/CLI/bundler focused lint reports zero findings. Full output: `.blood/artifacts/lint-current.log`.
+- `PARITY.md` now pins Next.js 16.5.3, TanStack Start 1.170.3, TanStack Router 1.172.1, and React 19.3.1 and contains grouped traceability rows. Fine-grained decomposition and all implementation evidence remain incomplete, so Phase 0 is not complete.
+- At resume, six tracked files and `scripts/clean_room.sh` were already modified/untracked. The remaining unrelated changes in `examples/kitchen-sink`, `packages/build`, `packages/rendering`, `packages/server-runtime`, and `scripts/clean_room.sh` have unresolved review findings and are excluded from the verified commit.
+- `BUILD-03` minifier unit: 16 focused tests pass; a temporary external Node Script oracle parses and executes original/minified output identically, including nested templates, Unicode terminators, division followed by comments/regex/strings, legacy HTML comments, and hashbang lines. Final independent review found no remaining concrete corruption in the conservative algorithm; `BW-002` is resolved without closing the rest of `BUILD-03`. Placeholder bundling/tree-shaking/source-map helpers found in the uncommitted work were excluded rather than presented as evidence.
+- Open defects are tracked in `docs/goal/ISSUES.md`; passing unit tests do not close them without behavioral regression coverage.
+
+## Historical implementation inventory (not completion evidence)
 - Compiler: tokenizer, expressions, multi-statement functions, structs, enums, async, closures, impl blocks, type aliases, diagnostics, name resolution, type checking, generics, ownership, cache key, cache hit, invalidation, determinism, VLQ source maps, CompiledModule, compile_component, compile_match, tests
 - Component: VNode, render-to-string, reconciliation with children diffing, state, effect, context, ref, error boundary, memo, transition, deferred, suspense, portal, lazy, island, loading, template, client-only, server component, hydration helper, DOM JS generation, tests
 - Rendering: SSR, chunks, revalidation, hydration marker, metadata, selective hydration, PPR shell, CSP nonce, OG, robots, sitemap, JSON-LD, canonical, viewport, tests
@@ -15,7 +31,6 @@ Phase 2/3/4/5 — Foundations (in progress)
 - Config: default, validate, merge, spa mode, log level, public env name, valid port, env file, tests
 - CLI: create, doctor, version, setup, build, start, dev, preview, analyze, bench, upgrade, e2e, check, test, agent sync, agent sync --check, source policy, tests
 - 16 packages with real implementations/tests
-- All checks/tests pass
 - JS execution verified via Node (SSR, hydration, async, struct, source map)
 
 ## Next actions

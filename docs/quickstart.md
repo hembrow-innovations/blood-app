@@ -4,5 +4,5 @@
 2. Clone this repo.
 3. Run `blood pkg fetch`.
 4. Run `blood --frozen check && blood --frozen test --release`.
-5. Build CLI: `blood build cli.main -o blood-web`.
-6. Run `blood-web doctor`.
+5. Build the CLI from the workspace root: `blood --frozen build`.
+6. Run `./blood_web doctor`.

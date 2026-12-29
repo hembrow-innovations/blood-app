@@ -11,3 +11,4 @@ dist/
 out/
 target/
 .generated/
+/blood_web

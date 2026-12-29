@@ -1,0 +1,6 @@
+Package {
+    name: "blood_web"
+    version: "0.1.0"
+    entry: "blood_web.main"
+    deps: [Dep { name: "cli", source: .Path { path: "packages/cli" }, caps: [.Clock, .Env, .Fs, .Net, .Process, .Random, .Scheduler, .Stdio] }]
+}

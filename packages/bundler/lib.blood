@@ -1,9 +1,5 @@
 namespace bundler
 
-pub fn minify_js(move src: str) -> str {
-    src.trim()
-}
-
 pub fn content_hash(move src: str) -> u64 {
     let h: u64 = 5381u64
     let n: u64 = src.len()
@@ -41,4 +37,222 @@ test "bundler asset url" {
 
 test "bundler etag" {
     assert etag("abc").len() > 0u64
+}
+
+pub fn js_line_terminator_width(src: str, pos: u64) -> u64 {
+    if pos >= src.len() { return 0u64 }
+    let b: u8 = src.byte(pos)
+    if b == '\n' || b == '\r' { return 1u64 }
+    if b == 0xe2u8 && pos + 2u64 < src.len() && src.byte(pos + 1u64) == 0x80u8 {
+        let last: u8 = src.byte(pos + 2u64)
+        if last == 0xa8u8 || last == 0xa9u8 { return 3u64 }
+    }
+    0u64
+}
+
+// Copy a quoted JavaScript literal without interpreting its contents. If a
+// template contains interpolation, conservatively preserve the entire remaining
+// source. Correctly minifying nested template expressions requires the full JS
+// grammar; copying is safe and avoids changing nested template raw text.
+pub fn copy_js_literal(src: str, mut pos: u64, quote: u8) -> str {
+    let start: u64 = pos
+    let escaped: bool = false
+    pos = pos + 1u64
+    while pos < src.len() {
+        let b: u8 = src.byte(pos)
+        pos = pos + 1u64
+        if escaped {
+            escaped = false
+        } else if b == '\\' {
+            escaped = true
+        } else if quote == '`' && b == '$' && pos < src.len() && src.byte(pos) == '{' {
+            pos = src.len()
+            break
+        } else if b == quote {
+            break
+        }
+    }
+    src[start..pos].clone()
+}
+
+// A slash can begin a regular expression, division, or a comment-like sequence
+// after another token. Without a complete JavaScript parser there is no safe
+// smaller tokenization: preserve the remainder of the physical line verbatim.
+// This deliberately trades minification for correctness on slash-containing lines.
+pub fn copy_js_line_remainder(src: str, mut pos: u64) -> str {
+    let start: u64 = pos
+    while pos < src.len() && js_line_terminator_width(src, pos) == 0u64 {
+        pos = pos + 1u64
+    }
+    src[start..pos].clone()
+}
+
+pub fn minify_js(move src: str) -> str {
+    let out: str = ""
+    let i: u64 = 0u64
+    // A hashbang is a comment only at the start of the file. Preserve its line
+    // so comment delimiters in interpreter arguments are never reinterpreted.
+    if src.starts_with("#!") {
+        let hashbang: str = copy_js_line_remainder(src, mut i)
+        out.push(hashbang)
+    }
+    while i < src.len() {
+        let b: u8 = src.byte(i)
+
+        if b == '"' || b == '\'' || b == '`' {
+            let literal: str = copy_js_literal(src, mut i, b)
+            out.push(literal)
+            continue
+        }
+
+        // Legacy HTML open/close comments are accepted by classic Scripts.
+        // Preserve their lines so a /* or // inside the comment is never
+        // reinterpreted. Recognizing --> everywhere is conservative for valid
+        // greater-than expressions and remains semantics-preserving.
+        if (b == '<' && src[i..src.len()].starts_with("<!--")) || (b == '-' && src[i..src.len()].starts_with("-->")) {
+            let line: str = copy_js_line_remainder(src, mut i)
+            out.push(line)
+            continue
+        }
+
+        if b == '/' && i + 1u64 < src.len() && src.byte(i + 1u64) == '/' {
+            i = i + 2u64
+            while i < src.len() && js_line_terminator_width(src, i) == 0u64 {
+                i = i + 1u64
+            }
+            continue
+        }
+
+        if b == '/' && i + 1u64 < src.len() && src.byte(i + 1u64) == '*' {
+            i = i + 2u64
+            // A block comment can separate two identifier tokens, so retain one
+            // space. Retain its line terminators for automatic semicolon insertion.
+            out.push(" ")
+            while i < src.len() {
+                if i + 1u64 < src.len() && src.byte(i) == '*' && src.byte(i + 1u64) == '/' {
+                    i = i + 2u64
+                    break
+                }
+                let terminator_width: u64 = js_line_terminator_width(src, i)
+                if terminator_width > 0u64 {
+                    out.push(src[i..i + terminator_width].clone())
+                    i = i + terminator_width
+                } else {
+                    i = i + 1u64
+                }
+            }
+            continue
+        }
+
+        if b == '/' {
+            let candidate: str = copy_js_line_remainder(src, mut i)
+            out.push(candidate)
+            continue
+        }
+
+        if b == ' ' || b == '\t' {
+            if out.len() > 0u64 && !out.ends_with(" ") && !out.ends_with("\n") && !out.ends_with("\r") {
+                out.push(" ")
+            }
+            i = i + 1u64
+            continue
+        }
+
+        let terminator_width: u64 = js_line_terminator_width(src, i)
+        if terminator_width > 0u64 {
+            if out.ends_with(" ") {
+                out = out[0u64..out.len() - 1u64].clone()
+            }
+            out.push(src[i..i + terminator_width].clone())
+            i = i + terminator_width
+            continue
+        }
+
+        if b >= 128u8 {
+            // UTF-8 continuation bytes are also >= 128. Copy the complete
+            // non-ASCII run so str slicing always stays on character boundaries.
+            let start: u64 = i
+            i = i + 1u64
+            while i < src.len() && src.byte(i) >= 128u8 { i = i + 1u64 }
+            out.push(src[start..i].clone())
+            continue
+        }
+
+        out.push(src[i..i + 1u64].clone())
+        i = i + 1u64
+    }
+    out.trim()
+}
+
+test "bundler minify collapses" {
+    assert minify_js("  a   b  ") == "a b"
+}
+
+test "bundler minify preserves quoted data and removes comments" {
+    let source: str = "let s = \"a  b // c\"; // removed\nlet t = 'x  y';"
+    let expected: str = "let s = \"a  b // c\";\nlet t = 'x  y';"
+    assert minify_js(source) == expected
+}
+
+test "bundler minify preserves template data" {
+    let source: str = r#"const message = `hello  ${name} // kept`;"#
+    assert minify_js(source.clone()) == source
+}
+
+test "bundler minify preserves regular expressions and ambiguous division" {
+    let source: str = r#"let r = /a  b[/]\/c/g; let n = 6 / 2;"#
+    let output: str = minify_js(source)
+    assert output.contains(r#"/a  b[/]\/c/g"#)
+    assert output.contains("6 / 2")
+}
+
+test "bundler minify keeps line terminators and token separation" {
+    assert minify_js("return  \nvalue") == "return\nvalue"
+    assert minify_js("alpha/* removed */beta") == "alpha beta"
+    assert minify_js("return/* removed\n*/value") == "return \nvalue"
+}
+
+test "bundler minify preserves utf8 identifiers and literals" {
+    let source: str = "const café = \"😀  😀\";"
+    assert minify_js(source.clone()) == source
+}
+
+test "bundler minify preserves nested template expressions" {
+    let source: str = r#"const x = `a ${`b  c`} d`; let y =  2;"#
+    assert minify_js(source.clone()) == source
+}
+
+test "bundler minify does not reinterpret comments after division" {
+    let source: str = "let n = 6 / 2; //* ordinary line comment\nlet answer = 42;"
+    assert minify_js(source.clone()) == source
+}
+
+test "bundler minify preserves regexp and quoted data after division" {
+    let regexp_source: str = "let n = 1 / /a  b/.source.length;"
+    assert minify_js(regexp_source.clone()) == regexp_source
+    let string_source: str = "let s; let n = 1 / (s = \"x/y  z\");"
+    assert minify_js(string_source.clone()) == string_source
+}
+
+test "bundler minify preserves classic html comments" {
+    let open_source: str = "<!-- /*\nconsole.log(\"answer:42\")"
+    assert minify_js(open_source.clone()) == open_source
+    let close_source: str = "--> /*\nlet answer = 42;"
+    assert minify_js(close_source.clone()) == close_source
+}
+
+test "bundler minify preserves hashbang comments" {
+    let source: str = "#! /*\nconsole.log(\"answer:42\")"
+    assert minify_js(source.clone()) == source
+}
+
+test "bundler minify recognizes unicode line terminators" {
+    assert js_line_terminator_width("x\u{2028}y", 1u64) == 3u64
+    assert js_line_terminator_width("x\u{2029}y", 1u64) == 3u64
+    let line_comment: str = "let a = 1; // removed\u{2028}let b = 2;"
+    let line_expected: str = "let a = 1;\u{2028}let b = 2;"
+    assert minify_js(line_comment) == line_expected
+    let block_comment: str = "return/* removed\u{2029}*/value"
+    let block_expected: str = "return \u{2029}value"
+    assert minify_js(block_comment) == block_expected
 }
