@@ -1038,3 +1038,10 @@ test "compiler module source map" {
 }
 
 
+
+test "compile module runnable" {
+    let src: str = "pub fn add(a: i64, b: i64) -> i64 { a + b }"
+    let js: str = compile_module(src)
+    assert js.contains("return")
+    assert js.contains("export")
+}
