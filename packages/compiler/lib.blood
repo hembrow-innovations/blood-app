@@ -215,6 +215,14 @@ pub fn parse_factor(src: str, pos: u64) -> (str, u64) {
         if p < n && src.byte(p) == ')' { p = p + 1u64 }
         return (inner, p)
     }
+    if b == '"' {
+        p = p + 1u64
+        let start: u64 = p
+        while p < n && src.byte(p) != '"' { p = p + 1u64 }
+        let content: str = src[start..p].clone()
+        if p < n { p = p + 1u64 }
+        return ("\"${content}\"", p)
+    }
     if b >= '0' && b <= '9' {
         let start: u64 = p
         while p < n && src.byte(p) >= '0' && src.byte(p) <= '9' { p = p + 1u64 }
@@ -336,4 +344,9 @@ test "compile function" {
     let js: str = compile_function("pub fn add(a: i64, b: i64) -> i64 { a + b }")
     // just check contains
     assert js.contains("function add")
+}
+
+test "compile expr string" {
+    let js: str = compile_expr("\"hello\"")
+    assert js == "\"hello\""
 }
