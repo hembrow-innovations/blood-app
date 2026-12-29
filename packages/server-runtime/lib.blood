@@ -56,3 +56,11 @@ pub fn health() -> str {
 test "server health" {
     assert health() == "ok"
 }
+
+pub fn with_header(move response_body: str, move header: str) -> str {
+    "${header}\\n${response_body}"
+}
+
+test "server with header" {
+    assert with_header("body", "X: 1").contains("body")
+}
