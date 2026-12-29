@@ -203,3 +203,11 @@ pub fn loader_path(move route: str) -> str {
 test "data loader path" {
     assert loader_path("/posts") == "/posts/loader"
 }
+
+pub fn action_path(move route: str) -> str {
+    "${route}/action"
+}
+
+test "data action path" {
+    assert action_path("/posts") == "/posts/action"
+}
