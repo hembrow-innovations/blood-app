@@ -707,3 +707,18 @@ test "compile expr while" {
     let js: str = compile_expr("while x > 0 { x }")
     assert js.contains("while (")
 }
+
+pub struct Diagnostic {
+    pub message: str,
+    pub line: u64,
+    pub col: u64,
+}
+
+pub fn diagnostic(move message: str, line: u64, col: u64) -> Diagnostic {
+    Diagnostic { message, line, col }
+}
+
+test "compiler diagnostic" {
+    let d: Diagnostic = diagnostic("err", 1u64, 2u64)
+    assert d.line == 1u64
+}
