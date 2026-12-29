@@ -1014,3 +1014,21 @@ test "compile expr await" {
     let js: str = compile_expr("await fetch_data()")
     assert js == "await fetch_data()"
 }
+
+pub fn module_source_map(src: str) -> str {
+    let lines: Vec<str> = src.lines()
+    let n: u64 = lines.len()
+    let mappings: str = ""
+    let i: u64 = 0u64
+    while i < n {
+        if i > 0u64 { mappings = "${mappings};" }
+        mappings = "${mappings}AAAA"
+        i = i + 1u64
+    }
+    source_map_v3("out.js", "in.blood", mappings)
+}
+
+test "compiler module source map" {
+    let m: str = module_source_map("pub fn f() -> i64 { 1 }")
+    assert m.contains("SOURCEMAP")
+}
