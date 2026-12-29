@@ -141,3 +141,16 @@ test "component error boundary" {
     let e: ErrorBoundary = error_boundary("oops")
     assert e.fallback == "oops"
 }
+
+pub struct Ref<T> {
+    pub current: T,
+}
+
+pub fn create_ref_int(initial: i64) -> Ref<i64> {
+    Ref { current: initial }
+}
+
+test "component ref" {
+    let r: Ref<i64> = create_ref_int(7)
+    assert r.current == 7
+}
