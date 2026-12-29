@@ -369,11 +369,15 @@ test "router generate route type" {
 }
 
 pub fn route_handler_js(move name: str, move handler_src: str) -> str {
-    compiler.lower_function("pub fn handle_${name}() -> str { ${handler_src} }")
+    compiler.lower_function_typed("pub fn handle_${name}() -> str { ${handler_src} }").js
 }
 
 pub fn route_module_lowered(move name: str, move handler_src: str) -> compiler.LoweredModule {
-    compiler.compile_route_module(name, handler_src)
+    compiler.lower_module("pub fn handle_${name}() -> str { ${handler_src} }")
+}
+
+pub fn route_module_typed(move name: str, move handler_src: str) -> compiler.IrModule {
+    compiler.semantic_lower("pub fn handle_${name}() -> str { ${handler_src} }")
 }
 
 pub fn route_boundary_check(move src: str, move target: str) -> compiler.SemanticResult {
@@ -396,3 +400,10 @@ test "router boundary check client" {
     assert !r.ok
 }
 
+
+test "router typed module" {
+    let m: compiler.IrModule = route_module_typed("Home", "\"ok\"")
+    assert m.ok
+    assert m.js.contains("handle_Home")
+    assert m.function_names.len() == 1u64
+}

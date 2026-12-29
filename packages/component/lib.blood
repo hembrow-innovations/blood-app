@@ -818,15 +818,19 @@ test "component ssr hydrate full v19" {
 }
 
 pub fn render_component_js(move name: str, move render_src: str) -> str {
-    compiler.lower_function("pub fn render_${name}() -> str { ${render_src} }")
+    compiler.lower_function_typed("pub fn render_${name}() -> str { ${render_src} }").js
 }
 
 pub fn hydrate_component_js(move name: str, move hydrate_src: str) -> str {
-    compiler.lower_function("pub fn hydrate_${name}() -> str { ${hydrate_src} }")
+    compiler.lower_function_typed("pub fn hydrate_${name}() -> str { ${hydrate_src} }").js
 }
 
 pub fn component_module_lowered(move name: str, move render_src: str, move hydrate_src: str) -> compiler.LoweredModule {
-    compiler.compile_component_module(name, render_src, hydrate_src)
+    compiler.lower_module("pub struct ${name} { value: i64 }\npub fn render_${name}() -> str { ${render_src} }\npub fn hydrate_${name}() -> str { ${hydrate_src} }")
+}
+
+pub fn component_module_typed(move name: str, move render_src: str, move hydrate_src: str) -> compiler.IrModule {
+    compiler.semantic_lower("pub struct ${name} { value: i64 }\npub fn render_${name}() -> str { ${render_src} }\npub fn hydrate_${name}() -> str { ${hydrate_src} }")
 }
 
 pub fn component_boundary_check(move src: str, move target: str) -> compiler.SemanticResult {
@@ -849,4 +853,11 @@ test "component lowered render" {
 test "component boundary check" {
     let r: compiler.SemanticResult = component_boundary_check("pub fn f() { let x = std.sys.Fs.read_text(\"a\") }", "client")
     assert !r.ok
+}
+
+test "component typed module" {
+    let m: compiler.IrModule = component_module_typed("Counter", "\"<button>0</button>\"", "\"hydrate\"")
+    assert m.ok
+    assert m.js.contains("render_Counter")
+    assert m.function_names.len() == 2u64
 }

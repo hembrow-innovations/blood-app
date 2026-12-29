@@ -1806,3 +1806,261 @@ test "compiler boundary server" {
 }
 
 
+
+@derive(Copy, Eq, Show)
+pub enum IrType {
+    Int,
+    Str,
+    Bool,
+    Unit,
+    Unknown,
+}
+
+pub fn ir_type_name(t: IrType) -> str {
+    match t {
+        IrType.Int => "int",
+        IrType.Str => "str",
+        IrType.Bool => "bool",
+        IrType.Unit => "unit",
+        IrType.Unknown => "unknown",
+    }
+}
+
+pub fn ir_type_from_str(move t: str) -> IrType {
+    let s: str = t.trim()
+    if s == "i64" || s == "u64" || s == "i32" || s == "u32" || s == "i16" || s == "u16" || s == "i8" || s == "u8" || s == "f64" || s == "f32" {
+        IrType.Int
+    } else if s == "str" {
+        IrType.Str
+    } else if s == "bool" {
+        IrType.Bool
+    } else if s == "()" || s == "unit" {
+        IrType.Unit
+    } else {
+        IrType.Unknown
+    }
+}
+
+pub struct IrParam {
+    pub name: str,
+    pub ty: IrType,
+}
+
+pub struct IrFunction {
+    pub name: str,
+    pub params: Vec<IrParam>,
+    pub return_type: IrType,
+    pub body_js: str,
+    pub js: str,
+    pub is_async: bool,
+}
+
+pub struct IrModule {
+    pub function_names: Vec<str>,
+    pub struct_names: Vec<str>,
+    pub js: str,
+    pub sourcemap: str,
+    pub ok: bool,
+    pub errors: u64,
+}
+
+pub fn infer_ir_type(move expr: str) -> IrType {
+    match infer_type(expr) {
+        Type.Int => IrType.Int,
+        Type.Str => IrType.Str,
+        Type.Bool => IrType.Bool,
+        Type.Unknown => IrType.Unknown,
+    }
+}
+
+pub fn lower_expr_typed(move expr: str) -> IrExpr {
+    // placeholder wrapper below
+    IrExpr { text: expr.clone(), ty: infer_ir_type(expr.clone()), js: compile_expr(expr) }
+}
+
+pub struct IrExpr {
+    pub text: str,
+    pub ty: IrType,
+    pub js: str,
+}
+
+pub fn lower_function_typed(move src: str) -> IrFunction {
+    let toks: Vec<Token> = tokenize(src.clone())
+    let n: u64 = toks.len()
+    let pos: u64 = 0u64
+    let is_async: bool = false
+    if pos < n && toks[pos].kind == TokenKind.KeywordAsync { is_async = true }
+    // skip pub/async
+    while pos < n && (toks[pos].kind == TokenKind.KeywordPub || toks[pos].kind == TokenKind.KeywordAsync) { pos = pos + 1u64 }
+    if pos < n && toks[pos].kind == TokenKind.KeywordFn { pos = pos + 1u64 }
+    let name: str = if pos < n { toks[pos].text.clone() } else { "f".clone() }
+    pos = pos + 1u64
+    // params
+    let params: Vec<IrParam> = Vec.new()
+    if pos < n && toks[pos].kind == TokenKind.LParen { pos = pos + 1u64 }
+    while pos < n && toks[pos].kind != TokenKind.RParen {
+        if toks[pos].kind == TokenKind.Ident {
+            let pname: str = toks[pos].text.clone()
+            pos = pos + 1u64
+            let pty: IrType = IrType.Unknown
+            if pos < n && toks[pos].kind == TokenKind.Colon {
+                pos = pos + 1u64
+                if pos < n {
+                    pty = ir_type_from_str(toks[pos].text.clone())
+                    pos = pos + 1u64
+                }
+            }
+            params.push(IrParam { name: pname, ty: pty })
+        } else {
+            pos = pos + 1u64
+        }
+        if pos < n && toks[pos].kind == TokenKind.Comma { pos = pos + 1u64 }
+    }
+    if pos < n && toks[pos].kind == TokenKind.RParen { pos = pos + 1u64 }
+    // return type
+    let return_type: IrType = IrType.Unknown
+    while pos < n && toks[pos].kind != TokenKind.LBrace {
+        if toks[pos].kind == TokenKind.Arrow && pos + 1u64 < n {
+            return_type = ir_type_from_str(toks[pos + 1u64].text.clone())
+        }
+        pos = pos + 1u64
+    }
+    if pos < n && toks[pos].kind == TokenKind.LBrace { pos = pos + 1u64 }
+    // body tokens
+    let depth: u64 = 1u64
+    let body_tokens: Vec<Token> = Vec.new()
+    while pos < n && depth > 0u64 {
+        if toks[pos].kind == TokenKind.LBrace { depth = depth + 1u64 }
+        if toks[pos].kind == TokenKind.RBrace { depth = depth - 1u64; if depth == 0u64 { pos = pos + 1u64; break } }
+        body_tokens.push(toks[pos].clone())
+        pos = pos + 1u64
+    }
+    let body_js: str = compile_tokens(body_tokens)
+    // compile JS via existing function without async prefix duplication
+    let src_no_async: str = ""
+    let skipped_async: bool = false
+    let fi: u64 = 0u64
+    while fi < toks.len() {
+        if !skipped_async && toks[fi].kind == TokenKind.KeywordAsync { skipped_async = true; fi = fi + 1u64; continue }
+        if fi == 0u64 || src_no_async.len() == 0u64 { src_no_async = toks[fi].text.clone() }
+        else { src_no_async = "${src_no_async} ${toks[fi].text}" }
+        fi = fi + 1u64
+    }
+    if src_no_async.len() == 0u64 { src_no_async = src.clone() }
+    let base_js: str = compile_function(src_no_async)
+    let js: str = if is_async { "async ${base_js}" } else { base_js }
+    IrFunction { name, params, return_type, body_js, js, is_async }
+}
+
+pub fn lower_module_typed(move src: str) -> IrModule {
+    let result: SemanticResult = analyze(src.clone())
+    let function_sources: Vec<str> = collect_function_sources(src.clone())
+    let functions: Vec<IrFunction> = Vec.new()
+    let i: u64 = 0u64
+    while i < function_sources.len() {
+        functions.push(lower_function_typed(function_sources[i].clone()))
+        i = i + 1u64
+    }
+    // struct names
+    let structs: Vec<str> = Vec.new()
+    let toks: Vec<Token> = tokenize(src.clone())
+    let j: u64 = 0u64
+    while j < toks.len() {
+        if toks[j].kind == TokenKind.KeywordStruct && j + 1u64 < toks.len() && toks[j + 1u64].kind == TokenKind.Ident {
+            structs.push(toks[j + 1u64].text.clone())
+        }
+        j = j + 1u64
+    }
+    let js: str = compile_module(src.clone())
+    let sm: str = module_source_map(src.clone())
+    IrModule { function_names: function_names_from_ir(functions), struct_names: structs, js, sourcemap: sm, ok: result.ok, errors: result.errors }
+}
+
+pub fn function_names_from_ir(move functions: Vec<IrFunction>) -> Vec<str> {
+    let out: Vec<str> = Vec.new()
+    let i: u64 = 0u64
+    while i < functions.len() {
+        out.push(functions[i].name.clone())
+        i = i + 1u64
+    }
+    out
+}
+
+pub fn collect_function_sources(move src: str) -> Vec<str> {
+    let toks: Vec<Token> = tokenize(src)
+    let n: u64 = toks.len()
+    let out: Vec<str> = Vec.new()
+    let i: u64 = 0u64
+    while i < n {
+        if toks[i].kind == TokenKind.KeywordAsync || toks[i].kind == TokenKind.KeywordFn {
+            // ensure fn keyword present
+            let start: u64 = i
+            if toks[i].kind == TokenKind.KeywordAsync { i = i + 1u64 }
+            if i < n && toks[i].kind == TokenKind.KeywordFn { i = i + 1u64 } else { i = start + 1u64; continue }
+            let depth: u64 = 0u64
+            let started: bool = false
+            let fn_tokens: Vec<Token> = Vec.new()
+            let ii: u64 = start
+            while ii < n {
+                if !started && toks[ii].kind == TokenKind.LBrace { started = true; depth = 1u64; fn_tokens.push(toks[ii].clone()); ii = ii + 1u64; continue }
+                if started {
+                    if toks[ii].kind == TokenKind.LBrace { depth = depth + 1u64 }
+                    if toks[ii].kind == TokenKind.RBrace { depth = depth - 1u64; fn_tokens.push(toks[ii].clone()); ii = ii + 1u64; if depth == 0u64 { break }; continue }
+                    fn_tokens.push(toks[ii].clone())
+                } else {
+                    fn_tokens.push(toks[ii].clone())
+                }
+                ii = ii + 1u64
+            }
+            // reconstruct
+            let src_fn: str = ""
+            let fi: u64 = 0u64
+            while fi < fn_tokens.len() {
+                if fi == 0u64 { src_fn = fn_tokens[fi].text.clone() }
+                else { src_fn = "${src_fn} ${fn_tokens[fi].text}" }
+                fi = fi + 1u64
+            }
+            out.push(src_fn)
+            i = ii
+        } else {
+            i = i + 1u64
+        }
+    }
+    out
+}
+
+pub fn semantic_lower(move src: str) -> IrModule {
+    lower_module_typed(src)
+}
+
+pub fn differential_expr(move expr: str, move expected_js: str) -> bool {
+    let lowered: IrExpr = lower_expr_typed(expr)
+    lowered.js == expected_js
+}
+
+test "compiler ir type int" {
+    assert ir_type_name(infer_ir_type("42")) == "int"
+}
+
+test "compiler lower expr typed" {
+    let e: IrExpr = lower_expr_typed("1 + 2")
+    assert e.js.contains("(1 + 2)")
+    assert ir_type_name(e.ty) == "int"
+}
+
+test "compiler lower function typed" {
+    let f: IrFunction = lower_function_typed("pub fn add(a: i64, b: i64) -> i64 { a + b }")
+    assert f.name == "add"
+    assert f.params.len() == 2u64
+    assert f.return_type == IrType.Int
+    assert f.js.contains("function add")
+    assert f.is_async == false
+}
+
+test "compiler semantic lower" {
+    let m: IrModule = semantic_lower("pub fn f() -> i64 { 1 }")
+    assert m.ok
+    assert m.js.contains("function f")
+    assert m.sourcemap.contains("SOURCEMAP")
+    assert m.function_names.len() == 1u64
+}
