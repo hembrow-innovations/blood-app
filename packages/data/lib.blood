@@ -111,3 +111,12 @@ pub fn single_flight_key(move url: str) -> str {
 test "data single flight key" {
     assert single_flight_key("u") == "u"
 }
+
+pub fn stale_while_revalidate(stale: bool, revalidating: bool) -> str {
+    if stale && revalidating { "stale" } else { "fresh" }
+}
+
+test "data swr" {
+    assert stale_while_revalidate(true, true) == "stale"
+    assert stale_while_revalidate(false, false) == "fresh"
+}
