@@ -120,3 +120,11 @@ test "server content type" {
     assert content_type("a.js") == "application/javascript"
     assert content_type("a.html") == "text/html"
 }
+
+pub fn host_allowed(move host: str, move allowed: str) -> bool {
+    host == allowed
+}
+
+test "server host allowed" {
+    assert host_allowed("localhost", "localhost")
+}
