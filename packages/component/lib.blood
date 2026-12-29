@@ -395,3 +395,19 @@ test "component render + hydrate" {
     assert h.contains("hydrate_Counter")
     assert h.contains("addEventListener")
 }
+
+pub fn ssr_render(move name: str, move html: str) -> str {
+    "function ${name}() { return ${html}; }"
+}
+
+pub fn hydrate_attach(move selector: str, move handler: str) -> str {
+    "const _el = document.querySelector('${selector}'); if (_el) { _el.addEventListener('click', ${handler}); }"
+}
+
+test "component ssr + hydrate full" {
+    let ssr: str = ssr_render("Counter", "\"<button>0</button>\"")
+    let hyd: str = hydrate_attach("button", "inc")
+    assert ssr.contains("function Counter")
+    assert hyd.contains("addEventListener")
+    assert hyd.contains("querySelector")
+}
