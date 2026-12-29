@@ -157,3 +157,33 @@ test "rendering hydrate script" {
     assert s.contains("DOMContentLoaded")
     assert s.contains("Counter")
 }
+
+pub fn suspense_boundary(move id: str, move fallback: str) -> str {
+    "<div id=\"suspense-${id}\" data-suspense=\"true\">${fallback}</div>"
+}
+
+pub fn stream_chunk(move id: str, move content: str) -> str {
+    "<script>const __s = document.getElementById('suspense-${id}'); if (__s) { __s.textContent = '${content}'; }</script>"
+}
+
+pub fn hydration_recovery(move selector: str, move fallback: str) -> str {
+    "<script>try { if (typeof hydrate === 'function') { hydrate(); } } catch (__e) { const __r = document.querySelector('${selector}'); if (__r) { __r.innerHTML = '${fallback}'; } const __status = document.getElementById('recovery'); if (__status) { __status.textContent = 'RECOVERY:ok'; } }</script>"
+}
+
+test "rendering suspense boundary" {
+    let s: str = suspense_boundary("a", "Loading A")
+    assert s.contains("suspense-a")
+    assert s.contains("Loading A")
+}
+
+test "rendering stream chunk" {
+    let s: str = stream_chunk("a", "Resolved A")
+    assert s.contains("suspense-a")
+    assert s.contains("Resolved A")
+}
+
+test "rendering hydration recovery" {
+    let s: str = hydration_recovery("#root", "fallback")
+    assert s.contains("RECOVERY:ok")
+    assert s.contains("try")
+}

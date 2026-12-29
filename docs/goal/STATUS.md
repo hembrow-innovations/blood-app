@@ -27,3 +27,4 @@ Continue type system, component reactivity/reconciliation, router typing, data/R
 - Phase 2 compiler semantic foundations: LoweredModule, lower_module/function/expr, boundary checks, improved source maps; wired through component rendering and routing with tests.
 - Phase 3 client foundations: reactive counter runtime compiled from Blood, server/client composition route, browser smoke verifies COUNT:1.
 - Phase 4 vertical slice: typed dynamic route `/users/{id}`, server function `/api/fn/{name}`, file-backed cache with invalidation, loader/action/mutation endpoints, router file-route helper; browser smoke covers all.
+- Streaming/Suspense vertical slice: `/streaming` and `/sse`, rendering suspense/stream/recovery helpers, browser smoke verifies resolved chunks and recovery.

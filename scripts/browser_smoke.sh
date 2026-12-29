@@ -25,4 +25,8 @@ DOM=$(/Applications/Google\ Chrome.app/Contents/MacOS/Google\ Chrome --headless=
 echo "$DOM" | grep -q "STATUS:1"
 DOM2=$(/Applications/Google\ Chrome.app/Contents/MacOS/Google\ Chrome --headless=new --disable-gpu --virtual-time-budget=4000 --dump-dom http://127.0.0.1:3000/counter 2>/dev/null)
 echo "$DOM2" | grep -q "COUNT:1"
-echo "Browser smoke: OK (native SSR, hydration, reactive counter, route, server function)"
+DOM3=$(/Applications/Google\ Chrome.app/Contents/MacOS/Google\ Chrome --headless=new --disable-gpu --virtual-time-budget=4000 --dump-dom http://127.0.0.1:3000/streaming 2>/dev/null)
+echo "$DOM3" | grep -q "Resolved A"
+echo "$DOM3" | grep -q "Resolved B"
+echo "$DOM3" | grep -q "RECOVERY:ok"
+echo "Browser smoke: OK (native SSR, hydration, reactive counter, streaming, route, server function)"

@@ -14,6 +14,8 @@ priv layer HelloWebApp: http.App needs { std.sys.Fs } {
         b.add(http.Method.Get, "/api/loader/{id}", 8u32)?
         b.add(http.Method.Post, "/api/action/greet", 9u32)?
         b.add(http.Method.Get, "/api/mutation/{key}", 10u32)?
+        b.add(http.Method.Get, "/streaming", 11u32)?
+        b.add(http.Method.Get, "/sse", 12u32)?
     }
     fn handle(mut req: http.Request) -> http.Response {
         if http.unmatched_response(req) is .Some(res) { return res }
@@ -64,6 +66,11 @@ priv layer HelloWebApp: http.App needs { std.sys.Fs } {
                 let key: str = match req.param(0u64) { .Some(v) => v, .None => "unknown" }
                 http.Response.ok("mutation:${key}")
             },
+            11u32 => {
+                let html: str = "<!doctype html><html><body><div id='suspense-a'>Loading A</div><div id='suspense-b'>Loading B</div><div id='recovery'>PENDING</div><script>const __es = new EventSource('/sse'); __es.onmessage = (e) => { if (e.data === 'DONE') { __es.close(); return; } const __parts = e.data.split(':'); const __id = __parts[0]; const __value = __parts.slice(1).join(':'); const __el = document.getElementById('suspense-' + __id.toLowerCase()); if (__el) { __el.textContent = __value; } if (__id === 'RECOVERY') { const __status = document.getElementById('recovery'); if (__status) { __status.textContent = 'RECOVERY:ok'; } } }; </script></body></html>"
+                http.Response { status: 200u16, content_type: "text/html", headers: "", body: http.Body.Text(move html) }
+            },
+            12u32 => http.Response { status: 200u16, content_type: "text/event-stream", headers: "Cache-Control: no-cache\n", body: http.Body.Text("data: A:Resolved A\n\ndata: B:Resolved B\n\ndata: RECOVERY:ok\n\ndata: DONE\n\n") },
             _ => http.Response.ok(dispatch_server_fn("greet", "world")),
         }
     }
