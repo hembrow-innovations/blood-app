@@ -245,3 +245,17 @@ test "server component ssr hydration integration v2" {
     assert js.contains("sourceMappingURL")
     assert dom.contains("createElement")
 }
+
+test "server component ssr hydration v3" {
+    let js: str = compiler.compile_module("pub struct Counter { value: i64 }\npub fn render() -> str { \"<button>0</button>\" }\npub fn hydrate() -> str { \"hydrate(Counter, 'button')\" }")
+    let html: str = component.render_to_string(component.element("div"))
+    let dom: str = component.create_element_js("div")
+    let hydrate: str = component.hydrate_component("Counter", "button")
+    let page: str = "<!doctype html><html><body>${html}<script>${js}\\n${dom}\\n${hydrate}</script></body></html>"
+    assert page.contains("<div>")
+    assert js.contains("class Counter")
+    assert js.contains("function render")
+    assert js.contains("function hydrate")
+    assert js.contains("sourceMappingURL")
+    assert hydrate.contains("hydrate(Counter")
+}
