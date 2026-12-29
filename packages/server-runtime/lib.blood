@@ -160,3 +160,11 @@ pub fn trusted_proxy(enabled: bool) -> bool {
 test "server trusted proxy" {
     assert trusted_proxy(true)
 }
+
+pub fn websocket_enabled(flag: bool) -> bool {
+    flag
+}
+
+test "server websocket enabled" {
+    assert websocket_enabled(true)
+}
