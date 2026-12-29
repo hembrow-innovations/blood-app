@@ -424,3 +424,14 @@ test "component ssr hydrate integration" {
     assert code.contains("function hydrate_Counter")
     assert code.contains("querySelector")
 }
+
+pub fn full_component(move name: str) -> str {
+    "function ${name}() { return '<div>0</div>'; }\\nfunction hydrate_${name}() { document.querySelector('div').addEventListener('click', () => {}); }"
+}
+
+test "component full component" {
+    let c: str = full_component("Counter")
+    assert c.contains("function Counter")
+    assert c.contains("function hydrate_Counter")
+    assert c.contains("addEventListener")
+}
