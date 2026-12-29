@@ -337,6 +337,37 @@ pub fn parse_factor(src: str, pos: u64) -> (str, u64) {
         // not a closure; fallback: skip brace
         return ("0", p + 1u64)
     }
+    // match expression (simplified: match x { A => b, _ => c })
+    if b == 'm' && p + 5u64 < n && src[p..p+5u64].clone() == "match" {
+        let pp: u64 = p + 5u64
+        skip_ws(src, mut pp)
+        let (scrut, p1) = parse_expr(src, pp)
+        pp = p1
+        skip_ws(src, mut pp)
+        if pp < n && src.byte(pp) == '{' { pp = pp + 1u64 }
+        // parse arms until }
+        let arms: str = ""
+        let first: bool = true
+        while pp < n && src.byte(pp) != '}' {
+            skip_ws(src, mut pp)
+            if pp >= n || src.byte(pp) == '}' { break }
+            // pattern: read until =>
+            let pat_start: u64 = pp
+            while pp < n && !(pp + 2u64 <= n && src[pp..pp+2u64].clone() == "=>") { pp = pp + 1u64 }
+            let pat: str = src[pat_start..pp].trim().clone()
+            if pp + 2u64 <= n && src[pp..pp+2u64].clone() == "=>" { pp = pp + 2u64 }
+            skip_ws(src, mut pp)
+            let (body, pb) = parse_expr(src, pp)
+            pp = pb
+            skip_ws(src, mut pp)
+            let arm: str = if pat == "_" { "default: ${body}" } else { "case ${pat}: ${body}" }
+            if first { arms = arm; first = false }
+            else { arms = "${arms}, ${arm}" }
+            if pp < n && src.byte(pp) == ',' { pp = pp + 1u64 }
+        }
+        if pp < n && src.byte(pp) == '}' { pp = pp + 1u64 }
+        return ("(/*match ${scrut}*/ ${arms})", pp)
+    }
     // if expression
     if b == 'i' && p + 2u64 < n && src[p..p+2u64].clone() == "if" {
         // parse if cond { then } else { else }
@@ -616,4 +647,9 @@ test "compile expr closure" {
 test "compile expr array" {
     let js: str = compile_expr("[1, 2, 3]")
     assert js == "[1, 2, 3]"
+}
+
+test "compile expr match" {
+    let js: str = compile_expr("match x { 1 => 2, _ => 3 }")
+    assert js.contains("match x")
 }
