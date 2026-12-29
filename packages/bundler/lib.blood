@@ -8,11 +8,22 @@ pub fn content_hash(move src: str) -> u64 {
     let h: u64 = 5381u64
     let n: u64 = src.len()
     let i: u64 = 0u64
-    while i < n {
-        h = h * 33u64 + src.byte(i).to_u64()
-        i = i + 1u64
+    let hh: u64 = h
+    let ii: u64 = i
+    while ii < n {
+        hh = hh * 33u64 + src.byte(ii).to_u64()
+        ii = ii + 1u64
     }
-    h
+    hh
+}
+
+pub fn asset_url(move path: str, move hash: str) -> str {
+    if hash.len() == 0u64 { path.clone() }
+    else { "${path}?v=${hash}" }
+}
+
+pub fn etag(move src: str) -> str {
+    "${content_hash(src)}"
 }
 
 test "bundler minify" {
@@ -23,12 +34,11 @@ test "bundler hash stable" {
     assert content_hash("abc") == content_hash("abc")
 }
 
-pub fn asset_url(move path: str, move hash: str) -> str {
-    if hash.len() == 0u64 { path.clone() }
-    else { "${path}?v=${hash}" }
-}
-
 test "bundler asset url" {
     assert asset_url("a.png", "h") == "a.png?v=h"
     assert asset_url("a.png", "") == "a.png"
+}
+
+test "bundler etag" {
+    assert etag("abc").len() > 0u64
 }
