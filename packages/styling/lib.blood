@@ -15,3 +15,11 @@ test "styling scope" {
 test "styling minify" {
     assert minify_css("  a { }  ") == "a { }"
 }
+
+pub fn font_preload(move href: str) -> str {
+    "<link rel=\"preload\" href=\"${href}\" as=\"font\" crossorigin>"
+}
+
+test "styling font preload" {
+    assert font_preload("f.woff2").contains("preload")
+}
