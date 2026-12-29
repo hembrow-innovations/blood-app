@@ -209,3 +209,11 @@ pub fn parallel_slot(move name: str) -> str {
 test "router parallel slot" {
     assert parallel_slot("modal") == "@modal"
 }
+
+pub fn intercepting_route(move prefix: str, move path: str) -> str {
+    "(${prefix})${path}"
+}
+
+test "router intercepting route" {
+    assert intercepting_route(".", "/photo") == "(.)/photo"
+}
