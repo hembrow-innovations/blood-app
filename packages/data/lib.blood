@@ -1,13 +1,21 @@
 namespace data
 
-pub struct ServerFn {
-    pub name: str,
-    pub endpoint: str,
+@derive(std.Json, Eq, Show)
+pub struct Payload {
+    pub message: str,
+    pub count: u64,
 }
 
-pub fn server_fn(move name: str, move endpoint: str) -> ServerFn { ServerFn { name, endpoint } }
+pub fn payload(move message: str, count: u64) -> Payload {
+    Payload { message, count }
+}
 
-test "data server_fn" {
-    let f: ServerFn = server_fn("greet", "/_fn/greet")
-    assert f.endpoint == "/_fn/greet"
+pub fn to_json(move p: Payload) -> str {
+    std.json.encode(p)
+}
+
+test "data json" {
+    let p: Payload = payload("hi", 2u64)
+    let s: str = to_json(p)
+    assert s.contains("hi")
 }
