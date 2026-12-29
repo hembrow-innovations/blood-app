@@ -4,10 +4,6 @@ pub fn scope_class(move base: str, move hash: str) -> str {
     "${base}_${hash}"
 }
 
-pub fn minify_css(move css: str) -> str {
-    css.trim()
-}
-
 test "styling scope" {
     assert scope_class("btn", "abc") == "btn_abc"
 }
@@ -38,4 +34,93 @@ pub fn inline_svg(move svg: str) -> str {
 
 test "styling inline svg" {
     assert inline_svg("<svg></svg>") == "<svg></svg>"
+}
+
+pub fn minify_css(move css: str) -> str {
+    let out: str = css.trim()
+    out = out.replace("\n", " ")
+    out = out.replace("\t", " ")
+    while out.contains("  ") {
+        out = out.replace("  ", " ")
+    }
+    out
+}
+
+pub fn scope_css(move base: str, move css: str) -> str {
+    ".${base} { ${css.trim()} }"
+}
+
+pub fn css_module(move name: str, move css: str) -> str {
+    scope_css(name, css)
+}
+
+pub fn critical_css(move css: str) -> str {
+    "<style>${minify_css(css)}</style>"
+}
+
+pub fn content_hash(move src: str) -> u64 {
+    let h: u64 = 5381u64
+    let n: u64 = src.len()
+    let i: u64 = 0u64
+    while i < n {
+        h = h * 33u64 + src.byte(i).to_u64()
+        i = i + 1u64
+    }
+    h
+}
+
+pub fn hashed_asset(move path: str, move content: str) -> str {
+    let h: str = "${content_hash(content)}"
+    let n: i64 = path.len().to_i64()
+    let i: i64 = n - 1
+    while i >= 0 {
+        if path.byte(i.to_u64()) == '.' { break }
+        i = i - 1
+    }
+    if i >= 0 {
+        let idx: u64 = i.to_u64()
+        "${path[0u64..idx]}-${h}${path[idx..path.len()]}"
+    } else {
+        "${path}-${h}"
+    }
+}
+
+pub fn font_face(move family: str, move src: str) -> str {
+    "@font-face { font-family: ${family}; src: url(${src}); font-display: swap; }"
+}
+
+pub fn image_tag(move src: str, width: u64, height: u64, move alt: str) -> str {
+    "<img src=\"${src}\" width=\"${width}\" height=\"${height}\" alt=\"${alt}\" loading=\"lazy\" decoding=\"async\">"
+}
+
+pub fn sanitize_svg(move svg: str) -> str {
+    svg.replace("<script", "").replace("</script>", "")
+}
+
+test "styling minify css collapses whitespace" {
+    assert minify_css("a {\n  color: red;\n}") == "a { color: red; }"
+}
+
+test "styling scope css" {
+    assert scope_css("btn", "color: red;") == ".btn { color: red; }"
+}
+
+test "styling critical css" {
+    assert critical_css("a { }").contains("<style>")
+}
+
+test "styling hashed asset" {
+    let out: str = hashed_asset("app.css", "body{}")
+    assert out.starts_with("app-")
+    assert out.ends_with(".css")
+}
+
+test "styling image tag" {
+    let out: str = image_tag("img.png", 10u64, 20u64, "alt")
+    assert out.contains("width=\"10\"")
+    assert out.contains("loading=\"lazy\"")
+}
+
+test "styling sanitize svg" {
+    assert !sanitize_svg("<svg><script>x</script></svg>").contains("script")
 }
