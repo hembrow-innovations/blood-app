@@ -265,3 +265,15 @@ test "router typed route" {
     let r: TypedRoute = parse_route("/users/{id}/posts/{pid}")
     assert r.param_count == 2u64
 }
+
+pub fn route_type_name(move pattern: str) -> str {
+    "Route_${pattern.len()}"
+}
+
+pub fn typed_link(move pattern: str, move params: str) -> str {
+    "navigate('${pattern}', ${params})"
+}
+
+test "router typed link" {
+    assert typed_link("/users/{id}", "42") == "navigate('/users/{id}', 42)"
+}
