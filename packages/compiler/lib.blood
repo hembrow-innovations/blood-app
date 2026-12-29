@@ -1120,3 +1120,47 @@ test "compile module impl" {
     let js: str = compile_module(src)
     assert js.contains("function get_x")
 }
+
+pub fn vlq_encode(value: i64) -> str {
+    let result: str = ""
+    let v: i64 = if value < 0 { (-value) * 2 - 1 } else { value * 2 }
+    let b64: str = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
+    let res: str = ""
+    let vv: i64 = v
+    let cont: bool = true
+    while cont {
+        let digit: i64 = vv & 31
+        vv = vv >> 5
+        if vv > 0 { digit = digit | 32 }
+        let idx: u64 = digit.to_u64()
+        let ch: str = b64[idx..idx+1].clone()
+        res = "${res}${ch}"
+        if vv == 0 { cont = false }
+    }
+    res
+}
+
+test "compiler vlq encode zero" {
+    assert vlq_encode(0) == "A"
+}
+
+test "compiler vlq encode one" {
+    assert vlq_encode(1) == "C"
+}
+
+pub struct CompiledModule {
+    pub js: str,
+    pub sourcemap: str,
+}
+
+pub fn compile_with_sourcemap(src: str) -> CompiledModule {
+    let js: str = compile_module(src)
+    let sm: str = module_source_map(src)
+    CompiledModule { js, sourcemap: sm }
+}
+
+test "compiler compile with sourcemap" {
+    let cm: CompiledModule = compile_with_sourcemap("pub fn f() -> i64 { 1 }")
+    assert cm.js.contains("function f")
+    assert cm.sourcemap.contains("SOURCEMAP")
+}
