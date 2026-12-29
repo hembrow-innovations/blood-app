@@ -47,3 +47,24 @@ test "router dynamic" {
     assert is_dynamic_segment("{id}")
     assert !is_dynamic_segment("id")
 }
+
+
+pub fn match_route(pattern: str, path: str) -> bool {
+    let pats: Vec<str> = split_segments(pattern)
+    let paths: Vec<str> = split_segments(path)
+    if pats.len() != paths.len() { return false }
+    let i: u64 = 0u64
+    while i < pats.len() {
+        if !is_dynamic_segment(pats[i].clone()) && pats[i] != paths[i] {
+            return false
+        }
+        i = i + 1u64
+    }
+    true
+}
+
+test "router match route" {
+    assert match_route("/users/{id}", "/users/42")
+    assert !match_route("/users/{id}", "/posts/42")
+    assert match_route("/a/b", "/a/b")
+}
