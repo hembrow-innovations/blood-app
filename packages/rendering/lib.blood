@@ -187,3 +187,42 @@ test "rendering hydration recovery" {
     assert s.contains("RECOVERY:ok")
     assert s.contains("try")
 }
+
+pub fn seo_head(move m: Metadata, move canonical_url: str, move og_image: str) -> str {
+    "${render_metadata(m.clone())}${canonical(canonical_url)}${open_graph(m.title.clone(), m.description.clone(), og_image)}${viewport()}${json_ld("{\"@context\":\"https://schema.org\"}")}"
+}
+
+pub fn render_document(move title: str, move description: str, move canonical_url: str, move og_image: str, move body: str, move scripts: str) -> str {
+    let m: Metadata = metadata(title.clone(), description.clone())
+    "<!doctype html><html><head>${seo_head(m, canonical_url, og_image)}</head><body>${body}${scripts}</body></html>"
+}
+
+test "rendering seo head" {
+    let h: str = seo_head(metadata("T", "D"), "https://x.com/", "img.png")
+    assert h.contains("<title>T</title>")
+    assert h.contains("canonical")
+    assert h.contains("og:title")
+    assert h.contains("viewport")
+}
+
+test "rendering document" {
+    let d: str = render_document("T", "D", "https://x.com/", "img.png", "<main>hi</main>", "")
+    assert d.contains("<title>T</title>")
+    assert d.contains("<main>hi</main>")
+}
+
+pub fn sitemap(move urls: str) -> str {
+    "<urlset>${urls}</urlset>"
+}
+
+test "rendering sitemap" {
+    assert sitemap("<url></url>").contains("urlset")
+}
+
+pub fn robots_allow() -> str {
+    robots_txt(true)
+}
+
+test "rendering robots allow" {
+    assert robots_allow().contains("Allow")
+}

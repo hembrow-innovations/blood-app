@@ -22,3 +22,25 @@ test "dev server new" {
 test "dev server hmr" {
     assert hmr_update("app.blood") == "HMR:app.blood"
 }
+
+pub fn hmr_client_script() -> str {
+    "const __hmr = new EventSource('/hmr-events'); __hmr.onmessage = (e) => { const __s = document.getElementById('hmr-status'); if (__s) { __s.textContent = 'HMR:' + e.data; } __hmr.close(); };"
+}
+
+pub fn hmr_event(move file: str) -> str {
+    "data: ${file}\n\n"
+}
+
+pub fn dev_overlay() -> str {
+    "<div id='dev-overlay'>dev</div>"
+}
+
+test "dev server hmr client script" {
+    let s: str = hmr_client_script()
+    assert s.contains("EventSource")
+    assert s.contains("hmr-status")
+}
+
+test "dev server hmr event" {
+    assert hmr_event("app.blood").contains("data: app.blood")
+}

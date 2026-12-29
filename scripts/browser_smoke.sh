@@ -38,4 +38,8 @@ echo "$DOM6" | grep -q "STATEFUL:State: 1"
 DOM7=$(/Applications/Google\ Chrome.app/Contents/MacOS/Google\ Chrome --headless=new --disable-gpu --virtual-time-budget=4000 --dump-dom http://127.0.0.1:3000/styled 2>/dev/null)
 echo "$DOM7" | grep -q "STYLE:rgb(255, 0, 0)"
 curl -sf http://127.0.0.1:3000/static | grep -q "Static Export"
-echo "Browser smoke: OK (native SSR, hydration, reactive counter, reconciliation, state/effects, styling, static export, streaming, server action, route, server function)"
+DOM8=$(/Applications/Google\ Chrome.app/Contents/MacOS/Google\ Chrome --headless=new --disable-gpu --virtual-time-budget=4000 --dump-dom http://127.0.0.1:3000/hmr 2>/dev/null)
+echo "$DOM8" | grep -q "HMR:app.blood"
+DOM9=$(/Applications/Google\ Chrome.app/Contents/MacOS/Google\ Chrome --headless=new --disable-gpu --virtual-time-budget=4000 --dump-dom http://127.0.0.1:3000/metadata 2>/dev/null)
+echo "$DOM9" | grep -q "META:Metadata Title:Metadata description"
+echo "Browser smoke: OK (native SSR, hydration, reactive counter, reconciliation, state/effects, styling, metadata, HMR, static export, streaming, server action, route, server function)"

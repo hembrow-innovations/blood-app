@@ -21,6 +21,9 @@ priv layer HelloWebApp: http.App needs { std.sys.Fs } {
         b.add(http.Method.Get, "/static", 17u32)?
         b.add(http.Method.Get, "/styled", 16u32)?
         b.add(http.Method.Get, "/action", 14u32)?
+        b.add(http.Method.Get, "/metadata", 18u32)?
+        b.add(http.Method.Get, "/hmr", 19u32)?
+        b.add(http.Method.Get, "/hmr-events", 20u32)?
     }
     fn handle(mut req: http.Request) -> http.Response {
         if http.unmatched_response(req) is .Some(res) { return res }
@@ -120,6 +123,15 @@ priv layer HelloWebApp: http.App needs { std.sys.Fs } {
                 let html: str = adapter.static_export_html("Static Export", "<p>Static body</p>")
                 http.Response { status: 200u16, content_type: "text/html", headers: "", body: http.Body.Text(move html) }
             },
+            18u32 => {
+                let html: str = rendering.render_document("Metadata Title", "Metadata description", "https://example.com/page", "https://example.com/og.png", "<main>Metadata body</main><div id='status'>PENDING</div>", "<script>const __status = document.getElementById('status'); if (__status) { __status.textContent = 'META:' + document.title + ':' + (document.querySelector(\"meta[name='description']\") ? document.querySelector(\"meta[name='description']\").content : ''); }</script>")
+                http.Response { status: 200u16, content_type: "text/html", headers: "", body: http.Body.Text(move html) }
+            },
+            19u32 => {
+                let html: str = "<!doctype html><html><body><div id='hmr-status'>PENDING</div><script>document.getElementById('hmr-status').textContent = 'STARTED'; ${dev_server.hmr_client_script()}</script></body></html>"
+                http.Response { status: 200u16, content_type: "text/html", headers: "", body: http.Body.Text(move html) }
+            },
+            20u32 => http.Response { status: 200u16, content_type: "text/event-stream", headers: "Cache-Control: no-cache\n", body: http.Body.Text(dev_server.hmr_event("app.blood")) },
             _ => http.Response.ok(dispatch_server_fn("greet", "world")),
         }
     }
