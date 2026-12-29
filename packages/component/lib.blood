@@ -154,3 +154,16 @@ test "component ref" {
     let r: Ref<i64> = create_ref_int(7)
     assert r.current == 7
 }
+
+pub struct Memo<T> {
+    pub value: T,
+}
+
+pub fn memo_int(compute: i64) -> Memo<i64> {
+    Memo { value: compute }
+}
+
+test "component memo" {
+    let m: Memo<i64> = memo_int(9)
+    assert m.value == 9
+}
