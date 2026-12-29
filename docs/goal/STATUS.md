@@ -25,3 +25,4 @@ Continue type system, component reactivity/reconciliation, router typing, data/R
 - Strengthened compiler backend: mut keyword, comparison operators, assignment statements, while loops, struct construction, destructuring constructor, browser smoke verification.
 - Wired native SSR hydration walking skeleton: `/`, `/about`, `/api/hello`; generated module with Counter/render/inc/hydrate/load; browser smoke verifies STATUS:1.
 - Phase 2 compiler semantic foundations: LoweredModule, lower_module/function/expr, boundary checks, improved source maps; wired through component rendering and routing with tests.
+- Phase 3 client foundations: reactive counter runtime compiled from Blood, server/client composition route, browser smoke verifies COUNT:1.

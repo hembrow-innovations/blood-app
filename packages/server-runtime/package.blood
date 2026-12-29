@@ -9,5 +9,6 @@ Package {
         Dep { name: "router", source: .Path { path: "../router" } }
         Dep { name: "component", source: .Path { path: "../component" } }
         Dep { name: "rendering", source: .Path { path: "../rendering" } }
+        Dep { name: "blood-web-client-runtime", source: .Path { path: "../client-runtime" } }
     ]
 }

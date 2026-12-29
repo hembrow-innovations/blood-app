@@ -12,6 +12,8 @@ echo "Checking routes..."
 curl -sf http://127.0.0.1:3000/about | grep -q "About"
 curl -sf http://127.0.0.1:3000/api/hello | grep -qx "Hello, world"
 echo "Running browser..."
-DOM=$(/Applications/Google\ Chrome.app/Contents/MacOS/Google\ Chrome --headless=new --disable-gpu --virtual-time-budget=3000 --dump-dom http://127.0.0.1:3000/ 2>/dev/null)
+DOM=$(/Applications/Google\ Chrome.app/Contents/MacOS/Google\ Chrome --headless=new --disable-gpu --virtual-time-budget=4000 --dump-dom http://127.0.0.1:3000/ 2>/dev/null)
 echo "$DOM" | grep -q "STATUS:1"
-echo "Browser smoke: OK (native SSR, hydration, route, server function)"
+DOM2=$(/Applications/Google\ Chrome.app/Contents/MacOS/Google\ Chrome --headless=new --disable-gpu --virtual-time-budget=4000 --dump-dom http://127.0.0.1:3000/counter 2>/dev/null)
+echo "$DOM2" | grep -q "COUNT:1"
+echo "Browser smoke: OK (native SSR, hydration, reactive counter, route, server function)"

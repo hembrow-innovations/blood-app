@@ -31,3 +31,15 @@ test "client runtime mount" {
     let m: MountPoint = mount("#app")
     assert m.selector == "#app"
 }
+
+pub fn reactive_counter_module() -> str {
+    let src: str = r#"pub fn mount_counter(selector: str) { let root = document.querySelector(selector); let state = 0; let rerender = { => let btn = document.createElement("button"); btn.textContent = state; btn.addEventListener("click", { e => state = state + 1; rerender() }); root.replaceChildren(btn) }; rerender() }"#
+    compiler.compile_module(src)
+}
+
+test "client runtime reactive module" {
+    let js: str = reactive_counter_module()
+    assert js.contains("mount_counter")
+    assert js.contains("addEventListener")
+    assert js.contains("replaceChildren")
+}

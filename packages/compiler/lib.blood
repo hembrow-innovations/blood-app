@@ -28,6 +28,9 @@ pub enum TokenKind {
     KeywordMove,
     KeywordMut,
     Eq,
+    LBracket,
+    RBracket,
+    FatArrow,
     EqEq,
     Neq,
     Le,
@@ -161,12 +164,15 @@ pub fn tokenize(src: str) -> Vec<Token> {
             else if b == '*' { TokenKind.Star }
             else if b == '/' { TokenKind.Slash }
             else if b == ',' { TokenKind.Comma }
+            else if b == '[' { TokenKind.LBracket }
+            else if b == ']' { TokenKind.RBracket }
             else if b == '!' {
                 if i + 1u64 < n && src.byte(i + 1u64) == '=' { i = i + 2u64; col = col + 2u64; tokens.push(Token { kind: TokenKind.Neq, text: "!=", line, col: col - 2u64 }); continue }
                 TokenKind.Not
             }
             else if b == '=' {
                 if i + 1u64 < n && src.byte(i + 1u64) == '=' { i = i + 2u64; col = col + 2u64; tokens.push(Token { kind: TokenKind.EqEq, text: "==", line, col: col - 2u64 }); continue }
+                if i + 1u64 < n && src.byte(i + 1u64) == '>' { i = i + 2u64; col = col + 2u64; tokens.push(Token { kind: TokenKind.FatArrow, text: "=>", line, col: col - 2u64 }); continue }
                 TokenKind.Eq
             }
             else if b == ':' { TokenKind.Colon }
@@ -181,7 +187,7 @@ pub fn tokenize(src: str) -> Vec<Token> {
             }
             else if b == ';' { TokenKind.Semicolon }
             else { TokenKind.Ident }
-        let is_single: bool = kind == TokenKind.Minus || kind == TokenKind.Star || kind == TokenKind.Slash || kind == TokenKind.Plus || kind == TokenKind.LParen || kind == TokenKind.RParen || kind == TokenKind.LBrace || kind == TokenKind.RBrace || kind == TokenKind.Comma || kind == TokenKind.Semicolon || kind == TokenKind.Colon || kind == TokenKind.Dot || kind == TokenKind.Lt || kind == TokenKind.Gt || kind == TokenKind.Eq || kind == TokenKind.EqEq || kind == TokenKind.Neq || kind == TokenKind.Le || kind == TokenKind.Ge || kind == TokenKind.Not
+        let is_single: bool = kind == TokenKind.Minus || kind == TokenKind.Star || kind == TokenKind.Slash || kind == TokenKind.Plus || kind == TokenKind.LParen || kind == TokenKind.RParen || kind == TokenKind.LBrace || kind == TokenKind.RBrace || kind == TokenKind.Comma || kind == TokenKind.Semicolon || kind == TokenKind.Colon || kind == TokenKind.Dot || kind == TokenKind.Lt || kind == TokenKind.Gt || kind == TokenKind.Eq || kind == TokenKind.EqEq || kind == TokenKind.FatArrow || kind == TokenKind.LBracket || kind == TokenKind.RBracket || kind == TokenKind.Neq || kind == TokenKind.Le || kind == TokenKind.Ge || kind == TokenKind.Not
         if is_single {
             tokens.push(Token { kind, text: ch, line, col })
             i = i + 1u64
@@ -363,14 +369,14 @@ pub fn parse_factor(src: str, pos: u64) -> (str, u64) {
     if b == '{' {
         let pp: u64 = p + 1u64
         skip_ws(src, mut pp)
-        // params until =>
+        // params until => (supports { => body })
         let params: str = ""
-        if pp < n && src.byte(pp) != '=' {
-            // read param list (identifiers separated by comma) until =>
+        let has_arrow: bool = pp + 2u64 <= n && src[pp..pp+2u64].clone() == "=>"
+        if !has_arrow {
             let param_parts: Vec<str> = Vec.new()
             while pp < n {
                 skip_ws(src, mut pp)
-                if pp + 2u64 <= n && src[pp..pp+2u64].clone() == "=>" { break }
+                if pp + 2u64 <= n && src[pp..pp+2u64].clone() == "=>" { has_arrow = true; break }
                 if pp >= n { break }
                 let c: u8 = src.byte(pp)
                 if c == ',' { pp = pp + 1u64; continue }
@@ -392,17 +398,39 @@ pub fn parse_factor(src: str, pos: u64) -> (str, u64) {
                 else { params = "${params}, ${param_parts[pi]}" }
                 pi = pi + 1u64
             }
-            // skip =>
+            if pp + 2u64 <= n && src[pp..pp+2u64].clone() == "=>" { has_arrow = true }
+        }
+        if has_arrow {
             if pp + 2u64 <= n && src[pp..pp+2u64].clone() == "=>" { pp = pp + 2u64 }
             skip_ws(src, mut pp)
-            let (body, pbody) = parse_expr(src, pp)
-            pp = pbody
-            skip_ws(src, mut pp)
-            if pp < n && src.byte(pp) == '}' { pp = pp + 1u64 }
-            if params.len() == 0u64 {
-                return ("() => ${body}", pp)
+            let depth: u64 = 1u64
+            let body_start: u64 = pp
+            while pp < n && depth > 0u64 {
+                if src.byte(pp) == '{' { depth = depth + 1u64 }
+                else if src.byte(pp) == '}' { depth = depth - 1u64; if depth == 0u64 { break } }
+                pp = pp + 1u64
             }
-            return ("(${params}) => ${body}", pp)
+            let body_src: str = src[body_start..pp].clone()
+            let (expr_candidate, epos) = parse_expr(body_src, 0u64)
+            skip_ws(body_src, mut epos)
+            let body_js: str = ""
+            let is_expr: bool = epos == body_src.len()
+            if is_expr {
+                body_js = expr_candidate
+            } else {
+                body_js = compile_block_src(body_src)
+            }
+            if pp < n && src.byte(pp) == '}' { pp = pp + 1u64 }
+            if is_expr {
+                if params.len() == 0u64 {
+                    return ("() => ${body_js}", pp)
+                }
+                return ("(${params}) => ${body_js}", pp)
+            }
+            if params.len() == 0u64 {
+                return ("() => { ${body_js} }", pp)
+            }
+            return ("(${params}) => { ${body_js} }", pp)
         }
         // not a closure; fallback: skip brace
         return ("0", p + 1u64)
@@ -816,8 +844,8 @@ pub fn collect_until(toks: Vec<Token>, start: u64, n: u64) -> (Vec<Token>, u64) 
     while pos < n {
         if depth == 0u64 && (toks[pos].kind == TokenKind.Semicolon) { break }
         if depth == 0u64 && toks[pos].kind == TokenKind.RBrace { break }
-        if toks[pos].kind == TokenKind.LBrace || toks[pos].kind == TokenKind.LParen { depth = depth + 1u64 }
-        if toks[pos].kind == TokenKind.RBrace || toks[pos].kind == TokenKind.RParen { if depth > 0u64 { depth = depth - 1u64 } }
+        if toks[pos].kind == TokenKind.LBrace || toks[pos].kind == TokenKind.LParen || toks[pos].kind == TokenKind.LBracket { depth = depth + 1u64 }
+        if toks[pos].kind == TokenKind.RBrace || toks[pos].kind == TokenKind.RParen || toks[pos].kind == TokenKind.RBracket { if depth > 0u64 { depth = depth - 1u64 } }
         acc.push(toks[pos].clone())
         pos = pos + 1u64
     }
@@ -1755,3 +1783,5 @@ test "compiler boundary server" {
     let r: SemanticResult = check_boundary("pub fn f() { let x = document.querySelector(\"button\") }", "server")
     assert !r.ok
 }
+
+

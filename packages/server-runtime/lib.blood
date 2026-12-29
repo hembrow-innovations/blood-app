@@ -5,7 +5,8 @@ priv layer HelloWebApp: http.App {
     fn routes(mut b: http.RouterBuilder) fails { http.RouteConflict } {
         b.add(http.Method.Get, "/", 0u32)?
         b.add(http.Method.Get, "/about", 1u32)?
-        b.add(http.Method.Get, "/api/hello", 2u32)?
+        b.add(http.Method.Get, "/counter", 2u32)?
+        b.add(http.Method.Get, "/api/hello", 3u32)?
     }
     fn handle(mut req: http.Request) -> http.Response {
         if http.unmatched_response(req) is .Some(res) { return res }
@@ -15,7 +16,13 @@ priv layer HelloWebApp: http.App {
                 let html: str = "<!doctype html><html><body><button>0</button><div id='bw-status'>PENDING</div><script type='module'>${js}\ntry { hydrate(); const __button = document.querySelector('button'); if (__button) { __button.click(); const __status = document.getElementById('bw-status'); if (__status) { __status.textContent = 'STATUS:' + __button.textContent; } } } catch (__e) { const __status = document.getElementById('bw-status'); if (__status) { __status.textContent = 'ERROR:' + __e; } }</script></body></html>"
                 http.Response { status: 200u16, content_type: "text/html", headers: "", body: http.Body.Text(move html) }
             },
-            1u32 => http.Response.ok("<!doctype html><html><body><h1>About</h1></body></html>"),
+            1u32 => http.Response { status: 200u16, content_type: "text/html", headers: "", body: http.Body.Text("<!doctype html><html><body><h1>About</h1></body></html>") },
+            2u32 => {
+                let js: str = client_runtime.reactive_counter_module()
+                let html: str = "<!doctype html><html><body><div id='app'></div><div id='status'>PENDING</div><script type='module'>${js}\nmount_counter('#app');\nsetTimeout(() => { const __btn = document.querySelector('#app button'); if (__btn) { __btn.click(); const __btn2 = document.querySelector('#app button'); const __status = document.getElementById('status'); if (__status && __btn2) { __status.textContent = 'COUNT:' + __btn2.textContent; } } }, 0);</script></body></html>"
+                http.Response { status: 200u16, content_type: "text/html", headers: "", body: http.Body.Text(move html) }
+            },
+            3u32 => http.Response.ok(dispatch_server_fn("greet", "world")),
             _ => http.Response.ok(dispatch_server_fn("greet", "world")),
         }
     }
