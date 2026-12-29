@@ -29,4 +29,6 @@ DOM3=$(/Applications/Google\ Chrome.app/Contents/MacOS/Google\ Chrome --headless
 echo "$DOM3" | grep -q "Resolved A"
 echo "$DOM3" | grep -q "Resolved B"
 echo "$DOM3" | grep -q "RECOVERY:ok"
-echo "Browser smoke: OK (native SSR, hydration, reactive counter, streaming, route, server function)"
+DOM4=$(/Applications/Google\ Chrome.app/Contents/MacOS/Google\ Chrome --headless=new --disable-gpu --virtual-time-budget=6000 --dump-dom http://127.0.0.1:3000/reconcile 2>/dev/null)
+echo "$DOM4" | grep -q "RECONCILE:Item 2: 1"
+echo "Browser smoke: OK (native SSR, hydration, reactive counter, reconciliation, streaming, route, server function)"

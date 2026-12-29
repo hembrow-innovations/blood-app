@@ -43,3 +43,21 @@ test "client runtime reactive module" {
     assert js.contains("addEventListener")
     assert js.contains("replaceChildren")
 }
+
+pub fn reconcile_module() -> str {
+    let src: str = r#"pub fn mount_reconcile(selector: str) { let root = document.querySelector(selector); let ids = [1, 2, 3]; let counts = [0, 0, 0]; let cleanups = 0; let cleanup = { => 0 }; let rerender = { => cleanup(); cleanups = cleanups + 1; cleanup = { => cleanups = cleanups }; let ul = document.createElement("ul"); let i = 0; while i < ids.len() { let id = ids[i]; let li = document.createElement("li"); li.setAttribute("data-id", id); let btn = document.createElement("button"); btn.textContent = "Item " + id + ": " + counts[id - 1]; btn.addEventListener("click", { e => counts[id - 1] = counts[id - 1] + 1; rerender() }); li.appendChild(btn); ul.appendChild(li); i = i + 1 } let reorder = document.createElement("button"); reorder.textContent = "Reorder"; reorder.addEventListener("click", { e => let tmp = ids[0]; ids[0] = ids[1]; ids[1] = tmp; rerender() }); ul.appendChild(reorder); window.__reconcileCleanups = cleanups; root.replaceChildren(ul) }; rerender() }"#
+    compiler.compile_module(src)
+}
+
+test "client runtime reconcile module" {
+    let js: str = reconcile_module()
+    assert js.contains("mount_reconcile")
+    assert js.contains("replaceChildren")
+    assert js.contains("addEventListener")
+}
+
+test "client runtime reconcile lowered len" {
+    let js: str = reconcile_module()
+    assert js.contains("ids.length")
+    assert !js.contains("ids.len()")
+}

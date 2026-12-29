@@ -614,6 +614,17 @@ pub fn parse_factor(src: str, pos: u64) -> (str, u64) {
             if p < n && src.byte(p) == ')' { p = p + 1u64 }
             return ("${name}(${args})", p)
         }
+        // indexing: a[i]
+        while p < n && src.byte(p) == '[' {
+            p = p + 1u64
+            skip_ws(src, mut p)
+            let (idx, ip) = parse_expr(src, p)
+            p = ip
+            skip_ws(src, mut p)
+            if p < n && src.byte(p) == ']' { p = p + 1u64 }
+            name = "${name}[${idx}]"
+            skip_ws(src, mut p)
+        }
         // member access: a.b and a.b()
         while p < n && src.byte(p) == '.' {
             p = p + 1u64
@@ -625,6 +636,16 @@ pub fn parse_factor(src: str, pos: u64) -> (str, u64) {
                 else { break }
             }
             let member: str = src[mstart..p].clone()
+            skip_ws(src, mut p)
+            if member == "len" && p < n && src.byte(p) == '(' {
+                name = "${name}.length"
+                // consume call
+                p = p + 1u64
+                skip_ws(src, mut p)
+                if p < n && src.byte(p) == ')' { p = p + 1u64 }
+                skip_ws(src, mut p)
+                continue
+            }
             name = "${name}.${member}"
             skip_ws(src, mut p)
             if p < n && src.byte(p) == '(' {
