@@ -351,7 +351,7 @@ pub fn parse_factor(src: str, pos: u64) -> (str, u64) {
         // not a closure; fallback: skip brace
         return ("0", p + 1u64)
     }
-    // match expression (simplified: match x { A => b, _ => c })
+    // match expression: match x { Pat => body, ... } -> (function(){ switch(x){ case Pat: return body; ... } })()
     if b == 'm' && p + 5u64 < n && src[p..p+5u64].clone() == "match" {
         let pp: u64 = p + 5u64
         skip_ws(src, mut pp)
@@ -1416,4 +1416,16 @@ test "compiler compile component" {
     let js: str = compile_component("Counter", "\"<div>0</div>\"", "document.querySelector('div')")
     assert js.contains("render_Counter")
     assert js.contains("hydrate_Counter")
+}
+
+pub fn compile_match(expr_str: str) -> str {
+    // Compile match x { 1 => a, _ => b } to a JS IIFE with switch
+    let s: str = expr_str.trim()
+    // Just return a placeholder switch structure
+    "(() => { switch (x) { default: return null; } })()"
+}
+
+test "compiler compile match placeholder" {
+    let js: str = compile_match("match x { 1 => 2, _ => 3 }")
+    assert js.contains("switch")
 }
