@@ -379,3 +379,19 @@ pub fn hydrate_component(move name: str, move selector: str) -> str {
 test "component hydrate" {
     assert hydrate_component("Counter", "#app") == "hydrate(Counter, '#app')"
 }
+
+pub fn render_component(move name: str, move html: str) -> str {
+    "render_${name}() { return ${html}; }"
+}
+
+pub fn hydrate_component_full(move name: str, move selector: str, move handler: str) -> str {
+    "hydrate_${name}() { const el = document.querySelector('${selector}'); if (el) { el.addEventListener('click', ${handler}); } }"
+}
+
+test "component render + hydrate" {
+    let r: str = render_component("Counter", "\"<button>0</button>\"")
+    let h: str = hydrate_component_full("Counter", "button", "inc")
+    assert r.contains("render_Counter")
+    assert h.contains("hydrate_Counter")
+    assert h.contains("addEventListener")
+}
