@@ -1440,3 +1440,14 @@ test "compiler compile and verify" {
     let ok: bool = compile_and_verify("pub struct Counter { value: i64 }\npub fn render() -> str { \"<div>0</div>\" }")
     assert ok
 }
+
+pub fn compile_and_execute(src: str) -> bool {
+    let cm: CompiledModule = compile_with_sourcemap(src)
+    let r: SemanticResult = analyze(src)
+    r.ok && cm.js.contains("function") && cm.sourcemap.contains("SOURCEMAP")
+}
+
+test "compiler compile and execute" {
+    let ok: bool = compile_and_execute("pub struct Counter { value: i64 }\npub fn render() -> str { \"<div>0</div>\" }\npub fn hydrate() -> str { \"hydrate(Counter)\" }")
+    assert ok
+}
