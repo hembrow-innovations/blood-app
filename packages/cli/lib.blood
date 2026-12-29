@@ -55,6 +55,10 @@ pub fn main() needs { std.sys.Stdio, std.sys.Env } fails { std.sys.IoError } {
         std.sys.Stdio.write_out("blood-web bench: ok\n")?
         return
     }
+    if cmd == "upgrade" {
+        std.sys.Stdio.write_out("blood-web upgrade: ok\n")?
+        return
+    }
     std.sys.Stdio.write_out("blood-web: unknown command\n")?
 }
 
