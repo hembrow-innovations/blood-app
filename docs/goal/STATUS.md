@@ -20,3 +20,5 @@ Phase 2/3/4/5 — Foundations (in progress)
 
 ## Next actions
 Continue type system, component reactivity/reconciliation, router typing, data/RPC, build tooling.
+- Implemented Blood-owned agent sync, setup, doctor, project scaffolder, and source-policy scan in CLI.
+- Added templates/agent and templates/starter declarative assets.
