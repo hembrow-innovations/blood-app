@@ -22,3 +22,13 @@ test "bundler minify" {
 test "bundler hash stable" {
     assert content_hash("abc") == content_hash("abc")
 }
+
+pub fn asset_url(move path: str, move hash: str) -> str {
+    if hash.len() == 0u64 { path.clone() }
+    else { "${path}?v=${hash}" }
+}
+
+test "bundler asset url" {
+    assert asset_url("a.png", "h") == "a.png?v=h"
+    assert asset_url("a.png", "") == "a.png"
+}
