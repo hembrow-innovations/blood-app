@@ -112,3 +112,11 @@ pub fn sitemap_entry(move url: str) -> str {
 test "rendering sitemap entry" {
     assert sitemap_entry("https://x.com/").contains("<loc>")
 }
+
+pub fn json_ld(move json: str) -> str {
+    "<script type=\"application/ld+json\">${json}</script>"
+}
+
+test "rendering json ld" {
+    assert json_ld("{}").contains("ld+json")
+}
