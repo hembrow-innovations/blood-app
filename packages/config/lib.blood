@@ -73,3 +73,11 @@ test "config valid port" {
     assert valid_port(3000u16)
     assert !valid_port(0u16)
 }
+
+pub fn env_file(move env: str) -> str {
+    "web.config.${env}.blood"
+}
+
+test "config env file" {
+    assert env_file("prod") == "web.config.prod.blood"
+}
