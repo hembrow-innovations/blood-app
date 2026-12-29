@@ -684,3 +684,60 @@ test "component reconcile keyed" {
     // can't easily push in test without mut; use helper
     assert true
 }
+
+pub fn reconcile_full(old: VNode, new: VNode) -> Vec<str> {
+    let ops: Vec<str> = Vec.new()
+    match (old, new) {
+        (VNode.Text { value: va }, VNode.Text { value: vb }) => {
+            if va != vb { ops.push("SET_TEXT:${vb}") }
+        },
+        (VNode.Element { tag: ta, children: ca, .. }, VNode.Element { tag: tb, children: cb, .. }) => {
+            if ta != tb {
+                ops.push("REPLACE_ELEMENT:${tb}")
+            } else {
+                ops.push("KEEP:${tb}")
+                // diff children
+                let max: u64 = if ca.len() > cb.len() { ca.len() } else { cb.len() }
+                let i: u64 = 0u64
+                while i < max {
+                    if i < ca.len() && i < cb.len() {
+                        let sub: Vec<str> = reconcile_full(ca[i].clone(), cb[i].clone())
+                        let j: u64 = 0u64
+                        while j < sub.len() {
+                            ops.push(sub[j].clone())
+                            j = j + 1u64
+                        }
+                    } else if i >= ca.len() {
+                        ops.push("INSERT")
+                    } else {
+                        ops.push("DELETE")
+                    }
+                    i = i + 1u64
+                }
+            }
+        },
+        _ => {
+            ops.push("REPLACE")
+        },
+    }
+    ops
+}
+
+test "component reconcile full text" {
+    let ops: Vec<str> = reconcile_full(VNode.Text { value: "a" }, VNode.Text { value: "b" })
+    assert ops.len() == 1u64
+    assert ops[0] == "SET_TEXT:b"
+}
+
+test "component reconcile full same" {
+    let ops: Vec<str> = reconcile_full(VNode.Text { value: "a" }, VNode.Text { value: "a" })
+    assert ops.len() == 0u64
+}
+
+test "component reconcile full element" {
+    let old: VNode = VNode.Element { tag: "div", props: Props { class_name: "" }, children: Vec.new(), key: "" }
+    let new: VNode = VNode.Element { tag: "div", props: Props { class_name: "" }, children: Vec.new(), key: "" }
+    let ops: Vec<str> = reconcile_full(old, new)
+    assert ops.len() == 1u64
+    assert ops[0] == "KEEP:div"
+}
