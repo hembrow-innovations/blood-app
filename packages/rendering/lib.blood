@@ -80,3 +80,11 @@ pub fn ppr_shell(move content: str) -> str {
 test "rendering ppr shell" {
     assert ppr_shell("x") == "<shell>x</shell>"
 }
+
+pub fn csp_nonce(move nonce: str) -> str {
+    "nonce-${nonce}"
+}
+
+test "rendering csp nonce" {
+    assert csp_nonce("abc") == "nonce-abc"
+}
