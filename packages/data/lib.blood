@@ -144,3 +144,11 @@ pub fn draft_mode(enabled: bool) -> str {
 test "data draft mode" {
     assert draft_mode(true) == "draft"
 }
+
+pub fn preview_mode(enabled: bool) -> str {
+    if enabled { "preview" } else { "live" }
+}
+
+test "data preview mode" {
+    assert preview_mode(true) == "preview"
+}
