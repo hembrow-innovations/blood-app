@@ -168,3 +168,11 @@ pub fn websocket_enabled(flag: bool) -> bool {
 test "server websocket enabled" {
     assert websocket_enabled(true)
 }
+
+pub fn http2_enabled(flag: bool) -> bool {
+    flag
+}
+
+test "server http2 enabled" {
+    assert http2_enabled(true)
+}
