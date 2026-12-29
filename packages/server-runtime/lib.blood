@@ -27,6 +27,9 @@ priv layer HelloWebApp: http.App needs { std.sys.Fs } {
         b.add(http.Method.Get, "/metadata", 18u32)?
         b.add(http.Method.Get, "/hmr", 19u32)?
         b.add(http.Method.Get, "/hmr-events", 20u32)?
+        b.add(http.Method.Get, "/island", 24u32)?
+        b.add(http.Method.Get, "/island.js", 25u32)?
+        b.add(http.Method.Get, "/ppr", 26u32)?
     }
     fn handle(mut req: http.Request) -> http.Response {
         if http.unmatched_response(req) is .Some(res) { return res }
@@ -169,6 +172,15 @@ priv layer HelloWebApp: http.App needs { std.sys.Fs } {
                 }
             },
             23u32 => http.Response.ok("graceful:draining"),
+            24u32 => {
+                let html: str = "<!doctype html><html><body><div id='island'>Click to load island</div><div id='status'>PENDING</div><script>${client_runtime.lazy_island_script("#island", "/island.js")}</script></body></html>"
+                http.Response { status: 200u16, content_type: "text/html", headers: "", body: http.Body.Text(move html) }
+            },
+            25u32 => http.Response { status: 200u16, content_type: "application/javascript", headers: "", body: http.Body.Text("export function init() { window.__islandModuleLoaded = true; }") },
+            26u32 => {
+                let html: str = "<!doctype html><html><body>${rendering.ppr_hole("main", "Loading dynamic")}${rendering.ppr_resolve("main", "Resolved dynamic")}<div id='status'>PENDING</div><script>const __status = document.getElementById('status'); if (__status) { __status.textContent = 'PPR:resolved'; }</script></body></html>"
+                http.Response { status: 200u16, content_type: "text/html", headers: "", body: http.Body.Text(move html) }
+            },
             _ => http.Response.ok(dispatch_server_fn("greet", "world")),
         }
     }

@@ -46,4 +46,8 @@ curl -s http://127.0.0.1:3000/http/compression -H 'Accept-Encoding: deflate' -o 
 python3 -c "import zlib; print(zlib.decompress(open('/tmp/scratchpad/http_compression.bin','rb').read(), -15).decode())" | grep -qx "compression payload"
 curl -s -o /dev/null -w "%{http_code}" -H 'Range: bytes=0-4' http://127.0.0.1:3000/http/range | grep -qx "206"
 curl -s http://127.0.0.1:3000/http/graceful | grep -qx "graceful:draining"
-echo "Browser smoke: OK (native SSR, hydration, reactive counter, reconciliation, state/effects, styling, metadata, HMR, HTTP, static export, streaming, server action, route, server function)"
+DOM10=$(/Applications/Google\ Chrome.app/Contents/MacOS/Google\ Chrome --headless=new --disable-gpu --virtual-time-budget=4000 --dump-dom http://127.0.0.1:3000/island 2>/dev/null)
+echo "$DOM10" | grep -q "ISLAND:loaded"
+DOM11=$(/Applications/Google\ Chrome.app/Contents/MacOS/Google\ Chrome --headless=new --disable-gpu --virtual-time-budget=4000 --dump-dom http://127.0.0.1:3000/ppr 2>/dev/null)
+echo "$DOM11" | grep -q "PPR:resolved"
+echo "Browser smoke: OK (native SSR, hydration, reactive counter, reconciliation, state/effects, styling, metadata, HMR, islands, PPR, HTTP, static export, streaming, server action, route, server function)"

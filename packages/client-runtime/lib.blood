@@ -77,3 +77,22 @@ test "client runtime stateful module" {
     assert js.contains("replaceChildren")
     assert js.contains("addEventListener")
 }
+
+pub fn lazy_island_script(move selector: str, move module_url: str) -> str {
+    "const __island = document.querySelector('${selector}'); if (__island) { const __load = () => { if (__island.dataset.loaded === 'true') { return; } __island.dataset.loaded = 'true'; import('${module_url}').then(() => { __island.textContent = 'Island loaded'; const __status = document.getElementById('status'); if (__status) { __status.textContent = 'ISLAND:loaded'; } }).catch(() => { const __status = document.getElementById('status'); if (__status) { __status.textContent = 'ISLAND:error'; } }); }; __island.addEventListener('click', __load); __load(); }"
+}
+
+pub fn selective_hydration_script(move selector: str) -> str {
+    "const __el = document.querySelector('${selector}'); if (__el) { __el.setAttribute('data-hydrated', 'true'); const __status = document.getElementById('status'); if (__status) { __status.textContent = 'HYDRATED:' + __el.getAttribute('data-hydrated'); } }"
+}
+
+test "client runtime lazy island script" {
+    let s: str = lazy_island_script("#island", "/island.js")
+    assert s.contains("import(")
+    assert s.contains("ISLAND:loaded")
+}
+
+test "client runtime selective hydration script" {
+    let s: str = selective_hydration_script("#island")
+    assert s.contains("data-hydrated")
+}
