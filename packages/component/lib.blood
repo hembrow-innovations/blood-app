@@ -56,3 +56,36 @@ test "component keyed" {
         _ => assert false,
     }
 }
+
+pub fn render_to_string(node: VNode) -> str {
+    match node {
+        VNode.Text { value } => value.clone(),
+        VNode.Element { tag, props: _, children, key: _ } => {
+            let out: str = "<${tag}>"
+            let i: u64 = 0u64
+            while i < children.len() {
+                let c: VNode = children[i].clone() // indexing Vec? 
+                out = "${out}${render_to_string(c)}"
+                i = i + 1u64
+            }
+            out = "${out}</${tag}>"
+            out
+        },
+        VNode.Fragment { children } => {
+            let out: str = ""
+            let i: u64 = 0u64
+            while i < children.len() {
+                let c: VNode = children[i].clone()
+                out = "${out}${render_to_string(c)}"
+                i = i + 1u64
+            }
+            out
+        },
+    }
+}
+
+test "render to string" {
+    let v: VNode = append_child(mut element("div"), text("hi"))
+    let s: str = render_to_string(v)
+    assert s == "<div>hi</div>"
+}
