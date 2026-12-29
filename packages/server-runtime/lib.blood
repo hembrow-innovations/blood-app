@@ -128,3 +128,11 @@ pub fn host_allowed(move host: str, move allowed: str) -> bool {
 test "server host allowed" {
     assert host_allowed("localhost", "localhost")
 }
+
+pub fn forwarded_proto(move proto: str) -> str {
+    proto
+}
+
+test "server forwarded proto" {
+    assert forwarded_proto("https") == "https"
+}
