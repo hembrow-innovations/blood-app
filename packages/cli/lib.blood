@@ -47,7 +47,14 @@ pub fn main() -> u8 needs { std.sys.Stdio, std.sys.Env, std.sys.Fs } fails { std
         return 0
     }
     if cmd == "check" {
-        std.sys.Stdio.write_out("blood-web check: ok\n")?
+        let sp: bool = source_policy_check()?
+        let as_ok: bool = agent_sync(true)?
+        if sp && as_ok {
+            std.sys.Stdio.write_out("blood-web check: ok\n")?
+        } else {
+            std.sys.Stdio.write_out("blood-web check: failed\n")?
+            return 1
+        }
         return 0
     }
     if cmd == "test" {
@@ -124,6 +131,40 @@ pub fn create_project(move name: str) -> () needs { std.sys.Stdio, std.sys.Fs } 
         i = i + 1u64
     }
     std.sys.Stdio.write_out("created ${name}\n")?
+}
+
+pub fn forbidden_source_name(move name: str) -> bool {
+    name.ends_with(".js") || name.ends_with(".jsx") || name.ends_with(".ts") || name.ends_with(".tsx") || name.ends_with(".mjs") || name.ends_with(".cjs") || name.ends_with(".d.ts") || name.ends_with(".wasm")
+}
+
+pub fn ignored_dir(move name: str) -> bool {
+    name == ".git" || name == ".blood" || name == "build" || name == "dist" || name == "out" || name == "target" || name == ".generated"
+}
+
+pub fn scan_source_policy(move root: str) -> bool needs { std.sys.Fs, std.sys.Stdio } fails { std.sys.IoError } {
+    let entries: Vec<std.sys.DirEntry> = std.sys.Fs.list(root.clone())?
+    let ok: bool = true
+    let i: u64 = 0u64
+    while i < entries.len() {
+        let entry: std.sys.DirEntry = entries[i].clone()
+        let path: str = "${root}/${entry.name}"
+        if entry.kind == std.sys.FileKind.Dir {
+            if !ignored_dir(entry.name.clone()) {
+                if !scan_source_policy(path.clone())? { ok = false }
+            }
+        } else {
+            if forbidden_source_name(entry.name.clone()) {
+                std.sys.Stdio.write_out("forbidden source: ${path}\n")?
+                ok = false
+            }
+        }
+        i = i + 1u64
+    }
+    ok
+}
+
+pub fn source_policy_check() -> bool needs { std.sys.Fs, std.sys.Stdio } fails { std.sys.IoError } {
+    scan_source_policy(".")?
 }
 
 pub fn source_policy_ok() -> bool {
