@@ -136,3 +136,11 @@ pub fn revalidate_path(move path: str) -> str {
 test "data revalidate path" {
     assert revalidate_path("/posts") == "revalidate:/posts"
 }
+
+pub fn draft_mode(enabled: bool) -> str {
+    if enabled { "draft" } else { "published" }
+}
+
+test "data draft mode" {
+    assert draft_mode(true) == "draft"
+}
