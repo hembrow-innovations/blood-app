@@ -52,6 +52,8 @@ curl -s http://127.0.0.1:3000/http/reset | grep -qx "reset"
 curl -s -X POST -d 'name=Ada&email=ada@example.com' http://127.0.0.1:3000/api/form/submit | grep -qx 'form:ok:Ada'
 DOM12=$(/Applications/Google\ Chrome.app/Contents/MacOS/Google\ Chrome --headless=new --disable-gpu --virtual-time-budget=4000 --dump-dom http://127.0.0.1:3000/form 2>/dev/null)
 echo "$DOM12" | grep -q "FORM:form:ok:Ada"
+DOM13=$(/Applications/Google\ Chrome.app/Contents/MacOS/Google\ Chrome --headless=new --disable-gpu --virtual-time-budget=4000 --dump-dom http://127.0.0.1:3000/context 2>/dev/null)
+echo "$DOM13" | grep -q "CONTEXT:Context: provided | Store: 1"
 curl -s http://127.0.0.1:3000/middleware | grep -q "middleware:auth -> logger -> handler"
 curl -s http://127.0.0.1:3000/health | grep -qx "ok"
 curl -s http://127.0.0.1:3000/ready | grep -qx "ready"
@@ -59,4 +61,4 @@ DOM10=$(/Applications/Google\ Chrome.app/Contents/MacOS/Google\ Chrome --headles
 echo "$DOM10" | grep -q "ISLAND:loaded"
 DOM11=$(/Applications/Google\ Chrome.app/Contents/MacOS/Google\ Chrome --headless=new --disable-gpu --virtual-time-budget=4000 --dump-dom http://127.0.0.1:3000/ppr 2>/dev/null)
 echo "$DOM11" | grep -q "PPR:resolved"
-echo "Browser smoke: OK (native SSR, hydration, reactive counter, reconciliation, state/effects, styling, metadata, HMR, islands, PPR, HTTP, static export, streaming, server action, forms, route, server function)"
+echo "Browser smoke: OK (native SSR, hydration, reactive counter, reconciliation, state/effects, context/store, styling, metadata, HMR, islands, PPR, HTTP, static export, streaming, server action, forms, route, server function)"

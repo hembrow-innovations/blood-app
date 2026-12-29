@@ -30,6 +30,7 @@ Continue type system, component reactivity/reconciliation, router typing, data/R
 - Streaming/Suspense vertical slice: `/streaming` and `/sse`, rendering suspense/stream/recovery helpers, browser smoke verifies resolved chunks and recovery.
 - Reconciliation vertical slice: keyed list reconciliation with state recovery and effect cleanup; browser smoke verifies `RECONCILE:Item 2: 1`.
 - Component state/effects vertical slice: stateful component with effects and cleanup; browser smoke verifies `STATEFUL:State: 1`.
+- Context and external store vertical slice: provider/consumer with store updates; browser smoke verifies context and store.
 - Styling vertical slice: scoped CSS and asset hashing helpers plus browser-verified computed style.
 - Deployment adapter vertical slice: native server, static export, container Dockerfile, serverless handler, and browser-verified static export.
 - Metadata/SEO and dev-server HMR vertical slice: metadata document, canonical/OG/JSON-LD, HMR event stream, and browser verification.

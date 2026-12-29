@@ -96,3 +96,15 @@ test "client runtime selective hydration script" {
     let s: str = selective_hydration_script("#island")
     assert s.contains("data-hydrated")
 }
+
+pub fn context_store_module() -> str {
+    let src: str = r#"pub fn mount_context_store(selector: str) { let root = document.querySelector(selector); window.__context = "provided"; let store = 0; let setStore = { v => store = v }; let rerender = { => setStore(store); let div = document.createElement("div"); div.textContent = "Context: " + window.__context + " | Store: " + store; let btn = document.createElement("button"); btn.textContent = "Increment store"; btn.addEventListener("click", { e => store = store + 1; rerender() }); root.replaceChildren(div); root.appendChild(btn) }; rerender() }"#
+    compiler.compile_module(src)
+}
+
+test "client runtime context store module" {
+    let js: str = context_store_module()
+    assert js.contains("mount_context_store")
+    assert js.contains("window.__context")
+    assert js.contains("replaceChildren")
+}
