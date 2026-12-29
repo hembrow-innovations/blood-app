@@ -227,3 +227,14 @@ pub fn rpc_url(move base: str, move fn_name: str) -> str {
 test "data rpc url" {
     assert rpc_url("http://localhost:3000", "greet") == "http://localhost:3000/_rpc/greet"
 }
+
+pub fn from_json(move s: str) -> Payload fails { std.json.Bad } {
+    std.json.decode<Payload>(s)?
+}
+
+test "data from json" {
+    let p: Payload = payload("hi", 2u64)
+    let s: str = to_json(p)
+    let p2: Payload = from_json(s)?
+    assert p2.message == "hi"
+}
