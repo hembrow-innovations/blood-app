@@ -1,5 +1,8 @@
 Package {
     name: "server-runtime"
     version: "0.1.0"
-    deps: [Dep { name: "http", source: .Blood, caps: [.Clock, .Fs, .Net, .Process, .Random, .Scheduler] }]
+    deps: [
+        Dep { name: "http", source: .Blood, caps: [.Clock, .Fs, .Net, .Process, .Random, .Scheduler] }
+        Dep { name: "blood-web-compiler", source: .Path { path: "../compiler" } }
+    ]
 }

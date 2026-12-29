@@ -21,3 +21,12 @@ test "server hello" {
         assert r.status == 200u16
     }
 }
+
+pub fn generated_js() -> str {
+    compiler.compile_function("pub fn add(a: i64, b: i64) -> i64 { a + b }")
+}
+
+test "server generated js" {
+    let js: str = generated_js()
+    assert js.contains("function add")
+}
