@@ -34,6 +34,7 @@ priv layer HelloWebApp: http.App needs { std.sys.Fs } {
         b.add(http.Method.Get, "/http/health", 33u32)?
         b.add(http.Method.Get, "/http/reset", 34u32)?
         b.add(http.Method.Get, "/form", 35u32)?
+        b.add(http.Method.Get, "/transition", 37u32)?
         b.add(http.Method.Get, "/context", 31u32)?
         b.add(http.Method.Post, "/api/form/submit", 36u32)?
         b.add(http.Method.Get, "/middleware", 27u32)?
@@ -225,6 +226,11 @@ priv layer HelloWebApp: http.App needs { std.sys.Fs } {
             },
             35u32 => {
                 let html: str = "<!doctype html><html><body><form id='f' method='POST' action='/api/form/submit'><input name='name' value='Ada'><input name='email' value='ada@example.com'><button type='submit'>Submit</button></form><div id='status'>PENDING</div><script>fetch('/api/form/submit', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'name=Ada&email=ada@example.com' }).then((r) => r.text()).then((t) => { const s = document.getElementById('status'); if (s) { s.textContent = 'FORM:' + t; } }).catch((e) => { const s = document.getElementById('status'); if (s) { s.textContent = 'FORM:ERROR:' + e; } });</script></body></html>"
+                http.Response { status: 200u16, content_type: "text/html", headers: "", body: http.Body.Text(move html) }
+            },
+            37u32 => {
+                let js: str = client_runtime.transition_module()
+                let html: str = "<!doctype html><html><body><div id='app'></div><div id='status'>PENDING</div><script type='module'>${js}\ntry { mount_transition('#app'); const __btn = document.querySelector('#app button'); if (__btn) { __btn.click(); } const __status = document.getElementById('status'); const __root = document.getElementById('app'); if (__status && __root) { __status.textContent = 'TRANSITION:' + __root.textContent; } } catch (__e) { const __status = document.getElementById('status'); if (__status) { __status.textContent = 'ERROR:' + __e; } }</script></body></html>"
                 http.Response { status: 200u16, content_type: "text/html", headers: "", body: http.Body.Text(move html) }
             },
             36u32 => {

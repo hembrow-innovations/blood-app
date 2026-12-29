@@ -108,3 +108,15 @@ test "client runtime context store module" {
     assert js.contains("window.__context")
     assert js.contains("replaceChildren")
 }
+
+pub fn transition_module() -> str {
+    let src: str = r#"pub fn mount_transition(selector: str) { let root = document.querySelector(selector); let state = 0; let pending = false; let deferred = 0; let optimistic = 0; let rerender = { => let div = document.createElement("div"); div.textContent = "State: " + state + " | Pending: " + pending + " | Deferred: " + deferred + " | Optimistic: " + optimistic; let btn = document.createElement("button"); btn.textContent = "Transition"; btn.addEventListener("click", { e => pending = true; state = state + 1; deferred = state * 2; optimistic = state; pending = false; rerender() }); root.replaceChildren(div); root.appendChild(btn) }; rerender() }"#
+    compiler.compile_module(src)
+}
+
+test "client runtime transition module" {
+    let js: str = transition_module()
+    assert js.contains("mount_transition")
+    assert js.contains("Pending")
+    assert js.contains("Deferred")
+}
