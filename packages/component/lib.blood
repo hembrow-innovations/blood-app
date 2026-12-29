@@ -167,3 +167,16 @@ test "component memo" {
     let m: Memo<i64> = memo_int(9)
     assert m.value == 9
 }
+
+pub struct Transition {
+    pub pending: bool,
+}
+
+pub fn use_transition() -> Transition {
+    Transition { pending: false }
+}
+
+test "component transition" {
+    let t: Transition = use_transition()
+    assert !t.pending
+}
