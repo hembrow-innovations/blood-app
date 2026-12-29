@@ -1,29 +1,58 @@
 namespace component
 
-pub enum Element {
-    Text { value: str },
-    Element { tag: str, children: Vec<Element> },
+pub struct Props {
+    pub class_name: str,
 }
 
-pub fn text(move value: str) -> Element { Element.Text { value } }
+pub enum VNode {
+    Text { value: str },
+    Element { tag: str, props: Props, children: Vec<VNode>, key: str },
+    Fragment { children: Vec<VNode> },
+}
 
-pub fn element(move tag: str) -> Element { Element.Element { tag, children: Vec.new() } }
+pub fn text(move value: str) -> VNode {
+    VNode.Text { value }
+}
 
-pub fn push_child(mut e: Element, move child: Element) -> Element {
-    match e {
-        Element.Element { tag, children } => {
-            let cs = children.clone()
-            cs.push(move child)
-            Element.Element { tag: tag.clone(), children: cs }
-        },
-        _ => e,
+pub fn element(move tag: str) -> VNode {
+    VNode.Element { tag, props: Props { class_name: "" }, children: Vec.new(), key: "" }
+}
+
+pub fn with_key(mut node: VNode, move key: str) -> VNode {
+    match node {
+        VNode.Element { tag, props, children, key: _ } => VNode.Element { tag: tag.clone(), props: props.clone(), children: children.clone(), key },
+        _ => node,
     }
 }
 
-test "component element" {
-    let e: Element = push_child(mut element("div"), text("hi"))
-    match e {
-        Element.Element { tag, children } => { assert tag == "div"; assert children.len() == 1u64 },
+pub fn append_child(mut parent: VNode, move child: VNode) -> VNode {
+    match parent {
+        VNode.Element { tag, props, children, key } => {
+            let cs = children.clone()
+            cs.push(move child)
+            VNode.Element { tag: tag.clone(), props: props.clone(), children: cs, key: key.clone() }
+        },
+        VNode.Fragment { children } => {
+            let cs = children.clone()
+            cs.push(move child)
+            VNode.Fragment { children: cs }
+        },
+        _ => parent,
+    }
+}
+
+test "component vnode" {
+    let parent: VNode = append_child(mut element("div"), text("hi"))
+    match parent {
+        VNode.Element { tag, children, .. } => { assert tag == "div"; assert children.len() == 1u64 },
+        _ => assert false,
+    }
+}
+
+test "component keyed" {
+    let n: VNode = with_key(mut element("li"), "k1")
+    match n {
+        VNode.Element { key, .. } => assert key == "k1",
         _ => assert false,
     }
 }
