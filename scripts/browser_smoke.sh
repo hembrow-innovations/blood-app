@@ -61,6 +61,8 @@ DOM13=$(/Applications/Google\ Chrome.app/Contents/MacOS/Google\ Chrome --headles
 echo "$DOM13" | grep -q "CONTEXT:Context: provided | Store: 1"
 DOM14=$(/Applications/Google\ Chrome.app/Contents/MacOS/Google\ Chrome --headless=new --disable-gpu --virtual-time-budget=4000 --dump-dom http://127.0.0.1:3000/transition 2>/dev/null)
 echo "$DOM14" | grep -q "TRANSITION:State: 1 | Pending: false | Deferred: 2 | Optimistic: 1"
+DOM15=$(/Applications/Google\ Chrome.app/Contents/MacOS/Google\ Chrome --headless=new --disable-gpu --virtual-time-budget=4000 --dump-dom http://127.0.0.1:3000/spa 2>/dev/null)
+echo "$DOM15" | grep -q "SPA:Home"
 curl -s http://127.0.0.1:3000/middleware | grep -q "middleware:auth -> logger -> handler"
 curl -s http://127.0.0.1:3000/health | grep -qx "ok"
 curl -s http://127.0.0.1:3000/ready | grep -qx "ready"

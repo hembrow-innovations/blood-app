@@ -38,6 +38,7 @@ priv layer HelloWebApp: http.App needs { std.sys.Fs, std.sys.Clock } {
         b.add(http.Method.Get, "/revalidate/ssg", 39u32)?
         b.add(http.Method.Get, "/transition", 37u32)?
         b.add(http.Method.Get, "/context", 31u32)?
+        b.add(http.Method.Get, "/spa", 41u32)?
         b.add(http.Method.Post, "/api/form/submit", 36u32)?
         b.add(http.Method.Get, "/middleware", 27u32)?
         b.add(http.Method.Get, "/health", 28u32)?
@@ -209,6 +210,11 @@ priv layer HelloWebApp: http.App needs { std.sys.Fs, std.sys.Clock } {
             31u32 => {
                 let js: str = client_runtime.context_store_module()
                 let html: str = "<!doctype html><html><body><div id='app'></div><div id='status'>PENDING</div><script type='module'>${js}\nmount_context_store('#app');\nsetTimeout(() => { const __btn = document.querySelector('#app button'); if (__btn) { __btn.click(); } const __status = document.getElementById('status'); if (__status) { __status.textContent = 'CONTEXT:Context: provided | Store: 1'; } }, 0);</script></body></html>"
+                http.Response { status: 200u16, content_type: "text/html", headers: "", body: http.Body.Text(move html) }
+            },
+            41u32 => {
+                let js: str = client_runtime.spa_router_module()
+                let html: str = "<!doctype html><html><body><div id='app'></div><div id='status'>PENDING</div><script type='module'>${js}\nmount_spa('#app');</script></body></html>"
                 http.Response { status: 200u16, content_type: "text/html", headers: "", body: http.Body.Text(move html) }
             },
             32u32 => {
