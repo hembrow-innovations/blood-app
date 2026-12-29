@@ -722,3 +722,28 @@ test "compiler diagnostic" {
     let d: Diagnostic = diagnostic("err", 1u64, 2u64)
     assert d.line == 1u64
 }
+
+pub struct CacheKey {
+    pub source_hash: u64,
+    pub compiler_version: str,
+}
+
+pub fn cache_key(move source: str, move version: str) -> CacheKey {
+    CacheKey { source_hash: content_hash_str(source), compiler_version: version }
+}
+
+pub fn content_hash_str(move s: str) -> u64 {
+    let h: u64 = 5381u64
+    let n: u64 = s.len()
+    let i: u64 = 0u64
+    while i < n {
+        h = h * 33u64 + s.byte(i).to_u64()
+        i = i + 1u64
+    }
+    h
+}
+
+test "compiler cache key" {
+    let k: CacheKey = cache_key("a", "0.0.26")
+    assert k.source_hash == content_hash_str("a")
+}
