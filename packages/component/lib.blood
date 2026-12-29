@@ -818,11 +818,11 @@ test "component ssr hydrate full v19" {
 }
 
 pub fn render_component_js(move name: str, move render_src: str) -> str {
-    compiler.lower_function_typed("pub fn render_${name}() -> str { ${render_src} }").js
+    compiler.lower_function_semantic("pub fn render_${name}() -> str { ${render_src} }").js
 }
 
 pub fn hydrate_component_js(move name: str, move hydrate_src: str) -> str {
-    compiler.lower_function_typed("pub fn hydrate_${name}() -> str { ${hydrate_src} }").js
+    compiler.lower_function_semantic("pub fn hydrate_${name}() -> str { ${hydrate_src} }").js
 }
 
 pub fn component_module_lowered(move name: str, move render_src: str, move hydrate_src: str) -> compiler.LoweredModule {

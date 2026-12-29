@@ -369,7 +369,7 @@ test "router generate route type" {
 }
 
 pub fn route_handler_js(move name: str, move handler_src: str) -> str {
-    compiler.lower_function_typed("pub fn handle_${name}() -> str { ${handler_src} }").js
+    compiler.lower_function_semantic("pub fn handle_${name}() -> str { ${handler_src} }").js
 }
 
 pub fn route_module_lowered(move name: str, move handler_src: str) -> compiler.LoweredModule {

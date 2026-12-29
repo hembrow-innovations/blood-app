@@ -42,3 +42,4 @@ Continue type system, component reactivity/reconciliation, router typing, data/R
 - Server action vertical slice: POST action with CSRF origin check, validation, pending/result handling, and browser smoke verifies `ACTION:action:Hello, Ada`.
 - Forms vertical slice: validated form submission with required/email checks and browser verification.
 - Compiler typed IR vertical slice: IrType/IrExpr/IrFunction/IrModule, semantic lowering, differential smoke verifies generated behavior.
+- Production compiler semantic pipeline: HIR, run_semantic_pipeline, optimization, and wiring through component rendering, routing, and server functions.

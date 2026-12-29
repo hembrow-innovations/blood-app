@@ -2029,8 +2029,16 @@ pub fn collect_function_sources(move src: str) -> Vec<str> {
     out
 }
 
-pub fn semantic_lower(move src: str) -> IrModule {
-    lower_module_typed(src)
+pub fn lower_function_semantic(move src: str) -> IrFunction {
+    let f: IrFunction = lower_function_typed(src.clone())
+    IrFunction {
+        name: f.name,
+        params: f.params,
+        return_type: f.return_type,
+        body_js: optimize_js(f.body_js),
+        js: optimize_js(f.js),
+        is_async: f.is_async,
+    }
 }
 
 pub fn differential_expr(move expr: str, move expected_js: str) -> bool {
@@ -2063,4 +2071,142 @@ test "compiler semantic lower" {
     assert m.js.contains("function f")
     assert m.sourcemap.contains("SOURCEMAP")
     assert m.function_names.len() == 1u64
+}
+
+pub struct HirParam {
+    pub name: str,
+    pub ty: str,
+}
+
+pub struct HirFunction {
+    pub name: str,
+    pub params: Vec<HirParam>,
+    pub return_type: str,
+    pub body_js: str,
+    pub is_async: bool,
+}
+
+pub struct HirModule {
+    pub functions: Vec<HirFunction>,
+    pub structs: Vec<str>,
+    pub enums: Vec<str>,
+}
+
+pub fn parse_hir(move src: str) -> HirModule {
+    let toks: Vec<Token> = tokenize(src.clone())
+    let function_sources: Vec<str> = collect_function_sources(src.clone())
+    let functions: Vec<HirFunction> = Vec.new()
+    let i: u64 = 0u64
+    while i < function_sources.len() {
+        let f: IrFunction = lower_function_typed(function_sources[i].clone())
+        let params: Vec<HirParam> = Vec.new()
+        let pi: u64 = 0u64
+        while pi < f.params.len() {
+            params.push(HirParam { name: f.params[pi].name.clone(), ty: ir_type_name(f.params[pi].ty) })
+            pi = pi + 1u64
+        }
+        functions.push(HirFunction { name: f.name, params, return_type: ir_type_name(f.return_type), body_js: f.body_js, is_async: f.is_async })
+        i = i + 1u64
+    }
+    let structs: Vec<str> = Vec.new()
+    let enums: Vec<str> = Vec.new()
+    let j: u64 = 0u64
+    while j < toks.len() {
+        if toks[j].kind == TokenKind.KeywordStruct && j + 1u64 < toks.len() && toks[j + 1u64].kind == TokenKind.Ident {
+            structs.push(toks[j + 1u64].text.clone())
+        }
+        if toks[j].kind == TokenKind.KeywordEnum && j + 1u64 < toks.len() && toks[j + 1u64].kind == TokenKind.Ident {
+            enums.push(toks[j + 1u64].text.clone())
+        }
+        j = j + 1u64
+    }
+    HirModule { functions, structs, enums }
+}
+
+pub fn optimize_js(move js: str) -> str {
+    let out: str = js.trim()
+    while out.contains("\n\n\n") {
+        out = out.replace("\n\n\n", "\n\n")
+    }
+    while out.contains("  ") {
+        out = out.replace("  ", " ")
+    }
+    out
+}
+
+pub struct SemanticPipeline {
+    pub tokens: u64,
+    pub functions: u64,
+    pub structs: u64,
+    pub enums: u64,
+    pub names_ok: bool,
+    pub types_ok: bool,
+    pub ownership_ok: bool,
+    pub boundary_ok: bool,
+    pub ok: bool,
+    pub errors: u64,
+    pub js: str,
+    pub sourcemap: str,
+}
+
+pub fn run_semantic_pipeline(move src: str, move target: str) -> SemanticPipeline {
+    let toks: Vec<Token> = tokenize(src.clone())
+    let names: SemanticResult = resolve_names(src.clone())
+    let types: SemanticResult = check_types(src.clone())
+    let ownership: SemanticResult = check_ownership(src.clone())
+    let boundary: SemanticResult = check_boundary(src.clone(), target.clone())
+    let hir: HirModule = parse_hir(src.clone())
+    let lowered: IrModule = lower_module_typed(src.clone())
+    let optimized: str = optimize_js(lowered.js)
+    let ok: bool = names.ok && types.ok && ownership.ok && boundary.ok && lowered.ok
+    let errors: u64 = names.errors + types.errors + ownership.errors + boundary.errors + lowered.errors
+    SemanticPipeline {
+        tokens: toks.len(),
+        functions: hir.functions.len(),
+        structs: hir.structs.len(),
+        enums: hir.enums.len(),
+        names_ok: names.ok,
+        types_ok: types.ok,
+        ownership_ok: ownership.ok,
+        boundary_ok: boundary.ok,
+        ok,
+        errors,
+        js: optimized,
+        sourcemap: lowered.sourcemap,
+    }
+}
+
+pub fn semantic_lower(move src: str) -> IrModule {
+    let pipeline: SemanticPipeline = run_semantic_pipeline(src.clone(), "shared")
+    let lowered: IrModule = lower_module_typed(src)
+    IrModule {
+        function_names: lowered.function_names,
+        struct_names: lowered.struct_names,
+        js: pipeline.js,
+        sourcemap: pipeline.sourcemap,
+        ok: pipeline.ok,
+        errors: pipeline.errors,
+    }
+}
+
+test "compiler hir parse" {
+    let h: HirModule = parse_hir("pub struct Counter { value: i64 }\npub fn render() -> str { \"x\" }\npub enum Color { Red }")
+    assert h.functions.len() == 1u64
+    assert h.structs.len() == 1u64
+    assert h.enums.len() == 1u64
+    assert h.functions[0].name == "render"
+}
+
+test "compiler semantic pipeline" {
+    let p: SemanticPipeline = run_semantic_pipeline("pub fn f() -> i64 { 1 }", "shared")
+    assert p.ok
+    assert p.tokens > 0u64
+    assert p.functions == 1u64
+    assert p.js.contains("function f")
+    assert p.sourcemap.contains("SOURCEMAP")
+}
+
+test "compiler optimize js" {
+    let out: str = optimize_js("a\n\n\nb  c")
+    assert out == "a\n\nb c"
 }
