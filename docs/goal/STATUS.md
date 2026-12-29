@@ -4,7 +4,7 @@
 Phase 2/3/4/5 — Foundations (in progress)
 
 ## Evidence
-- Compiler: tokenizer, expressions, multi-statement functions, diagnostics, cache key, cache hit, source map entry/json, tests
+- Compiler: tokenizer, expressions, multi-statement functions, diagnostics, cache key, cache hit, invalidation, determinism, source map entry/json, tests
 - Component: VNode, render-to-string, state, effect, context, ref, error boundary, memo, transition, deferred, suspense, portal, lazy, island, loading, template, client-only, server component, tests
 - Rendering: SSR, chunks, revalidation, hydration marker, metadata, selective hydration, PPR shell, CSP nonce, OG, robots, sitemap, JSON-LD, canonical, viewport, tests
 - Router: segmentation, dynamic, matching, param extraction, path building, websocket, conflict, i18n, trailing slash, base path, redirect, not-found, forbidden, unauthorized, route groups, parallel slots, intercepting, catch-all, optional catch-all, route handler, tests
