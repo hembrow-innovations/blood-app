@@ -219,3 +219,16 @@ test "component portal" {
     let p: Portal = portal("#modal")
     assert p.target == "#modal"
 }
+
+pub struct Lazy {
+    pub name: str,
+}
+
+pub fn lazy(move name: str) -> Lazy {
+    Lazy { name }
+}
+
+test "component lazy" {
+    let l: Lazy = lazy("Widget")
+    assert l.name == "Widget"
+}
