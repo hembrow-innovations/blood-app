@@ -161,3 +161,11 @@ pub fn with_base(move base: str, move path: str) -> str {
 test "router base path" {
     assert with_base("/app", "/about") == "/app/about"
 }
+
+pub fn redirect_location(move path: str) -> str {
+    path
+}
+
+test "router redirect" {
+    assert redirect_location("/new") == "/new"
+}
