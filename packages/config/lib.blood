@@ -25,3 +25,18 @@ test "config with port" {
     let c: WebConfig = with_port(default_config(), 8080u16)
     assert c.port == 8080u16
 }
+
+pub fn merge(base: WebConfig, overlay: WebConfig) -> WebConfig {
+    WebConfig {
+        port: if overlay.port == 0u16 { base.port } else { overlay.port },
+        base_path: if overlay.base_path.len() == 0u64 { base.base_path.clone() } else { overlay.base_path.clone() },
+        public_origin: if overlay.public_origin.len() == 0u64 { base.public_origin.clone() } else { overlay.public_origin.clone() },
+    }
+}
+
+test "config merge" {
+    let base: WebConfig = default_config()
+    let ov: WebConfig = with_port(default_config(), 9000u16)
+    let m: WebConfig = merge(base, ov)
+    assert m.port == 9000u16
+}
