@@ -271,6 +271,24 @@ pub fn parse_factor(src: str, pos: u64) -> (str, u64) {
         let num: str = src[start..p].clone()
         return (num, p)
     }
+    // array literal [a, b]
+    if b == '[' {
+        let pp: u64 = p + 1u64
+        skip_ws(src, mut pp)
+        let items: str = ""
+        let first: bool = true
+        while pp < n && src.byte(pp) != ']' {
+            let (it, np) = parse_expr(src, pp)
+            pp = np
+            if first { items = it; first = false }
+            else { items = "${items}, ${it}" }
+            skip_ws(src, mut pp)
+            if pp < n && src.byte(pp) == ',' { pp = pp + 1u64 }
+            skip_ws(src, mut pp)
+        }
+        if pp < n && src.byte(pp) == ']' { pp = pp + 1u64 }
+        return ("[${items}]", pp)
+    }
     // closure expression { params => body } or { => body }
     if b == '{' {
         let pp: u64 = p + 1u64
@@ -593,4 +611,9 @@ test "compile function multi" {
 test "compile expr closure" {
     let js: str = compile_expr("{ x => x + 1 }")
     assert js == "(x) => (x + 1)"
+}
+
+test "compile expr array" {
+    let js: str = compile_expr("[1, 2, 3]")
+    assert js == "[1, 2, 3]"
 }
