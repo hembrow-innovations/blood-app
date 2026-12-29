@@ -245,3 +245,16 @@ test "component island" {
     let i: Island = island("Counter")
     assert i.name == "Counter"
 }
+
+pub struct Loading {
+    pub fallback: str,
+}
+
+pub fn loading(move fallback: str) -> Loading {
+    Loading { fallback }
+}
+
+test "component loading" {
+    let l: Loading = loading("spin")
+    assert l.fallback == "spin"
+}
