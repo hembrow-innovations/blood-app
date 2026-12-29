@@ -128,3 +128,16 @@ test "component context" {
     let c: Context<i64> = create_context_int(42)
     assert c.value == 42
 }
+
+pub struct ErrorBoundary {
+    pub fallback: str,
+}
+
+pub fn error_boundary(move fallback: str) -> ErrorBoundary {
+    ErrorBoundary { fallback }
+}
+
+test "component error boundary" {
+    let e: ErrorBoundary = error_boundary("oops")
+    assert e.fallback == "oops"
+}
