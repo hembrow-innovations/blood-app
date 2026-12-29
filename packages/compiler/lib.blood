@@ -15,6 +15,7 @@ pub enum TokenKind {
     Slash,
     Comma,
     Colon,
+    Dot,
     Arrow,
     Semicolon,
     KeywordFn,
@@ -149,9 +150,10 @@ pub fn tokenize(src: str) -> Vec<Token> {
             else if b == '/' { TokenKind.Slash }
             else if b == ',' { TokenKind.Comma }
             else if b == ':' { TokenKind.Colon }
+            else if b == '.' { TokenKind.Dot }
             else if b == ';' { TokenKind.Semicolon }
             else { TokenKind.Ident }
-        let is_single: bool = kind == TokenKind.Minus || kind == TokenKind.Star || kind == TokenKind.Slash || kind == TokenKind.Plus || kind == TokenKind.LParen || kind == TokenKind.RParen || kind == TokenKind.LBrace || kind == TokenKind.RBrace || kind == TokenKind.Comma || kind == TokenKind.Semicolon || kind == TokenKind.Colon
+        let is_single: bool = kind == TokenKind.Minus || kind == TokenKind.Star || kind == TokenKind.Slash || kind == TokenKind.Plus || kind == TokenKind.LParen || kind == TokenKind.RParen || kind == TokenKind.LBrace || kind == TokenKind.RBrace || kind == TokenKind.Comma || kind == TokenKind.Semicolon || kind == TokenKind.Colon || kind == TokenKind.Dot
         if is_single {
             tokens.push(Token { kind, text: ch, line, col })
             i = i + 1u64
@@ -1193,5 +1195,130 @@ test "compiler analyze ok" {
 
 test "compiler analyze empty" {
     let r: SemanticResult = analyze("")
+    assert !r.ok
+}
+
+pub fn resolve_names(src: str) -> SemanticResult {
+    let toks: Vec<Token> = tokenize(src)
+    // collect defined names
+    let defs: Vec<str> = Vec.new()
+    let i: u64 = 0u64
+    while i < toks.len() {
+        if toks[i].kind == TokenKind.KeywordFn || toks[i].kind == TokenKind.KeywordStruct || toks[i].kind == TokenKind.KeywordEnum || toks[i].kind == TokenKind.KeywordType || toks[i].kind == TokenKind.KeywordImpl {
+            if i + 1u64 < toks.len() && toks[i+1u64].kind == TokenKind.Ident {
+                defs.push(toks[i+1u64].text.clone())
+            }
+        }
+        // field names: Ident followed by Colon
+        if i + 1u64 < toks.len() && toks[i].kind == TokenKind.Ident && toks[i+1u64].kind == TokenKind.Colon {
+            defs.push(toks[i].text.clone())
+        }
+        i = i + 1u64
+    }
+    // check that every identifier used is either defined or a builtin
+    let errors: u64 = 0u64
+    let j: u64 = 0u64
+    while j < toks.len() {
+        if toks[j].kind == TokenKind.Ident {
+            let name: str = toks[j].text.clone()
+            // builtins
+            let is_builtin: bool = name == "i64" || name == "str" || name == "bool" || name == "u64" || name == "f64" || name == "true" || name == "false" || name == "self" || name == "document" || name == "console"
+            if !is_builtin && !defs.contains(name.clone()) {
+                // check if it's a field access (preceded by .)
+                let is_field: bool = if j > 0u64 { toks[j-1u64].kind == TokenKind.Dot } else { false }
+                if !is_field {
+                    errors = errors + 1u64
+                }
+            }
+        }
+        j = j + 1u64
+    }
+    let ok: bool = errors == 0u64 && defs.len() > 0u64
+    SemanticResult { ok, errors }
+}
+
+test "compiler resolve names ok" {
+    let r: SemanticResult = resolve_names("pub fn f() -> i64 { 1 }")
+    assert r.ok
+}
+
+test "compiler resolve names struct" {
+    let r: SemanticResult = resolve_names("pub struct Point { x: i64 }")
+    assert r.ok
+}
+
+pub fn check_types(src: str) -> SemanticResult {
+    let toks: Vec<Token> = tokenize(src)
+    // collect function param counts
+    let fn_params: Map<str, u64> = Map.new()
+    let i: u64 = 0u64
+    while i < toks.len() {
+        if toks[i].kind == TokenKind.KeywordFn {
+            if i + 1u64 < toks.len() && toks[i+1u64].kind == TokenKind.Ident {
+                let fname: str = toks[i+1u64].text.clone()
+                // count params until )
+                let pc: u64 = 0u64
+                let j: u64 = i + 2u64
+                if j < toks.len() && toks[j].kind == TokenKind.LParen { j = j + 1u64 }
+                let depth: u64 = 0u64
+                while j < toks.len() && !(toks[j].kind == TokenKind.RParen && depth == 0u64) {
+                    if toks[j].kind == TokenKind.LParen { depth = depth + 1u64 }
+                    if toks[j].kind == TokenKind.RParen { depth = depth - 1u64 }
+                    if depth == 0u64 && toks[j].kind == TokenKind.Ident {
+                        // check if next is colon (param name)
+                        if j + 1u64 < toks.len() && toks[j+1u64].kind == TokenKind.Colon {
+                            pc = pc + 1u64
+                        }
+                    }
+                    j = j + 1u64
+                }
+                fn_params.insert(fname.clone(), pc)
+            }
+        }
+        i = i + 1u64
+    }
+    // check function calls: ident followed by ( must have matching param count
+    let errors: u64 = 0u64
+    let k: u64 = 0u64
+    while k < toks.len() {
+        if toks[k].kind == TokenKind.Ident {
+            let name: str = toks[k].text.clone()
+            if k + 1u64 < toks.len() && toks[k+1u64].kind == TokenKind.LParen {
+                if fn_params.contains(name.clone()) {
+                    let expected: u64 = fn_params.lookup(name.clone()).unwrap_or(0u64)
+                    // count args
+                    let argc: u64 = 0u64
+                    let depth2: u64 = 1u64
+                    let l: u64 = k + 2u64
+                    let has_arg: bool = false
+                    while l < toks.len() && depth2 > 0u64 {
+                        if toks[l].kind == TokenKind.LParen { depth2 = depth2 + 1u64 }
+                        if toks[l].kind == TokenKind.RParen { depth2 = depth2 - 1u64; if depth2 == 0u64 { break } }
+                        if depth2 == 1u64 && toks[l].kind == TokenKind.Comma {
+                            argc = argc + 1u64
+                        }
+                        if depth2 == 1u64 && toks[l].kind != TokenKind.Comma && toks[l].kind != TokenKind.RParen {
+                            has_arg = true
+                        }
+                        l = l + 1u64
+                    }
+                    if has_arg { argc = argc + 1u64 }
+                    if argc != expected { errors = errors + 1u64 }
+                }
+            }
+        }
+        k = k + 1u64
+    }
+    let ok: bool = errors == 0u64
+    SemanticResult { ok, errors }
+}
+
+test "compiler check types ok" {
+    let r: SemanticResult = check_types("pub fn f(a: i64, b: i64) -> i64 { a + b }\\nlet x = f(1, 2)")
+    assert r.ok
+}
+
+test "compiler check types wrong arity" {
+    let r: SemanticResult = check_types("pub fn f(a: i64, b: i64) -> i64 { a + b }\\nlet x = f(1)")
     assert !r.ok
 }
