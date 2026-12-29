@@ -229,6 +229,35 @@ pub fn parse_factor(src: str, pos: u64) -> (str, u64) {
         let num: str = src[start..p].clone()
         return (num, p)
     }
+    // if expression
+    if b == 'i' && p + 2u64 < n && src[p..p+2u64].clone() == "if" {
+        // parse if cond { then } else { else }
+        let pp: u64 = p + 2u64
+        skip_ws(src, mut pp)
+        let (cond, p1) = parse_expr(src, pp)
+        pp = p1
+        skip_ws(src, mut pp)
+        // expect {
+        if pp < n && src.byte(pp) == '{' { pp = pp + 1u64 }
+        let (then_expr, p2) = parse_expr(src, pp)
+        pp = p2
+        skip_ws(src, mut pp)
+        if pp < n && src.byte(pp) == '}' { pp = pp + 1u64 }
+        skip_ws(src, mut pp)
+        // else
+        let else_expr: str = "null"
+        if pp + 4u64 <= n && src[pp..pp+4u64].clone() == "else" {
+            pp = pp + 4u64
+            skip_ws(src, mut pp)
+            if pp < n && src.byte(pp) == '{' { pp = pp + 1u64 }
+            let (e, pe) = parse_expr(src, pp)
+            else_expr = e
+            pp = pe
+            skip_ws(src, mut pp)
+            if pp < n && src.byte(pp) == '}' { pp = pp + 1u64 }
+        }
+        return ("(${cond} ? ${then_expr} : ${else_expr})", pp)
+    }
     // identifier
     if (b >= 'a' && b <= 'z') || (b >= 'A' && b <= 'Z') || b == '_' {
         let start: u64 = p
@@ -349,4 +378,9 @@ test "compile function" {
 test "compile expr string" {
     let js: str = compile_expr("\"hello\"")
     assert js == "\"hello\""
+}
+
+test "compile expr if" {
+    let js: str = compile_expr("if x > 0 { 1 } else { 2 }")
+    assert js.contains("?")
 }
