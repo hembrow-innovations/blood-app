@@ -186,3 +186,12 @@ test "data safe redirect" {
     assert safe_redirect("/home")
     assert !safe_redirect("//evil.com")
 }
+
+pub fn path_safe(move path: str) -> bool {
+    !path.contains("..")
+}
+
+test "data path safe" {
+    assert path_safe("a/b")
+    assert !path_safe("a/../b")
+}
