@@ -1451,3 +1451,17 @@ test "compiler compile and execute" {
     let ok: bool = compile_and_execute("pub struct Counter { value: i64 }\npub fn render() -> str { \"<div>0</div>\" }\npub fn hydrate() -> str { \"hydrate(Counter)\" }")
     assert ok
 }
+
+pub fn compile_ssr_hydration(move component_name: str, move state_type: str) -> str {
+    let ssr: str = "function ${component_name}() { return '<div data-hydrate=\"${component_name}\">0</div>'; }"
+    let hyd: str = "function hydrate_${component_name}() { const el = document.querySelector('[data-hydrate=\"${component_name}\"]'); if (el) { el.textContent = 'hydrated'; } }"
+    "${ssr}\\n${hyd}\\nexport { ${component_name}, hydrate_${component_name} };"
+}
+
+test "compiler ssr hydration" {
+    let code: str = compile_ssr_hydration("Counter", "i64")
+    assert code.contains("function Counter")
+    assert code.contains("function hydrate_Counter")
+    assert code.contains("data-hydrate")
+    assert code.contains("export")
+}
