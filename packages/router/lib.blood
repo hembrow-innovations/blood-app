@@ -68,3 +68,25 @@ test "router match route" {
     assert !match_route("/users/{id}", "/posts/42")
     assert match_route("/a/b", "/a/b")
 }
+
+pub fn extract_param(move pattern: str, move path: str, idx: u64) -> str {
+    let pats: Vec<str> = split_segments(pattern)
+    let paths: Vec<str> = split_segments(path)
+    if idx >= paths.len() { return "" }
+    // find which param index corresponds
+    let param_i: u64 = 0u64
+    let i: u64 = 0u64
+    while i < pats.len() {
+        if is_dynamic_segment(pats[i].clone()) {
+            if param_i == idx { return paths[i].clone() }
+            param_i = param_i + 1u64
+        }
+        i = i + 1u64
+    }
+    ""
+}
+
+test "router extract param" {
+    assert extract_param("/users/{id}", "/users/42", 0u64) == "42"
+    assert extract_param("/a/{x}/b/{y}", "/a/1/b/2", 1u64) == "2"
+}
