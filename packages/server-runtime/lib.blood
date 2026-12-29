@@ -259,3 +259,16 @@ test "server component ssr hydration v3" {
     assert js.contains("sourceMappingURL")
     assert hydrate.contains("hydrate(Counter")
 }
+
+test "server full component integration" {
+    let src: str = "pub struct Counter { value: i64 }"
+    let js: str = compiler.compile_module(src)
+    let html: str = rendering.render_page("App", "<div>0</div>", js.clone())
+    let r: compiler.SemanticResult = compiler.analyze(src)
+    assert r.ok
+    assert js.contains("class Counter")
+    assert js.contains("sourceMappingURL")
+    assert html.contains("<title>App</title>")
+    assert html.contains("<script>")
+}
+
