@@ -523,3 +523,18 @@ test "component ssr hydrate full v6" {
     assert code.contains("querySelector")
     assert code.contains("export")
 }
+
+pub fn ssr_hydrate_full_v7(move component: str) -> str {
+    let ssr: str = "function ${component}() { return '<div data-h=\"${component}\">0</div>'; }"
+    let hyd: str = "function hydrate_${component}() { const el = document.querySelector('[data-h=\"${component}\"]'); if (el) { el.addEventListener('click', () => { el.textContent = 'hydrated'; }); return true; } return false; }"
+    "${ssr}\\n${hyd}\\nexport { ${component}, hydrate_${component} };"
+}
+
+test "component ssr hydrate full v7" {
+    let code: str = ssr_hydrate_full_v7("Counter")
+    assert code.contains("function Counter")
+    assert code.contains("function hydrate_Counter")
+    assert code.contains("addEventListener")
+    assert code.contains("querySelector")
+    assert code.contains("export")
+}
