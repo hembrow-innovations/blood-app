@@ -27,3 +27,12 @@ test "rendering metadata" {
     let m: Metadata = metadata("T", "D")
     assert render_metadata(m).contains("<title>T</title>")
 }
+
+pub fn should_revalidate(last: u64, now: u64, period: u64) -> bool {
+    now - last >= period
+}
+
+test "rendering revalidate" {
+    assert should_revalidate(0u64, 10u64, 5u64)
+    assert !should_revalidate(0u64, 3u64, 5u64)
+}
