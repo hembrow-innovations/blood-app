@@ -40,3 +40,11 @@ test "config merge" {
     let m: WebConfig = merge(base, ov)
     assert m.port == 9000u16
 }
+
+pub fn spa_mode(enabled: bool) -> str {
+    if enabled { "spa" } else { "ssr" }
+}
+
+test "config spa mode" {
+    assert spa_mode(true) == "spa"
+}
