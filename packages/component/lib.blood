@@ -89,3 +89,16 @@ test "render to string" {
     let s: str = render_to_string(v)
     assert s == "<div>hi</div>"
 }
+
+pub struct State<T> {
+    pub value: T,
+}
+
+pub fn use_state_int(initial: i64) -> State<i64> {
+    State { value: initial }
+}
+
+test "component state" {
+    let s: State<i64> = use_state_int(0)
+    assert s.value == 0
+}
