@@ -61,3 +61,19 @@ test "client runtime reconcile lowered len" {
     assert js.contains("ids.length")
     assert !js.contains("ids.len()")
 }
+
+pub fn stateful_component_module() -> str {
+    let src: str = r#"pub fn hydrate_stateful() -> str { "hydrate_stateful" } pub fn mount_stateful(selector: str) { let root = document.querySelector(selector); let state = 0; let effectRuns = 0; let cleanups = 0; let cleanup = { => 0 }; let rerender = { => cleanup(); cleanups = cleanups + 1; cleanup = { => cleanups = cleanups }; effectRuns = effectRuns + 1; let btn = document.createElement("button"); btn.textContent = "State: " + state; btn.setAttribute("data-state", state); btn.addEventListener("click", { e => state = state + 1; rerender() }); root.replaceChildren(btn); window.__statefulCleanups = cleanups; window.__statefulEffects = effectRuns }; rerender() }"#
+    compiler.compile_module(src)
+}
+
+pub fn hydrate_stateful_script() -> str {
+    "try { if (typeof hydrate_stateful === 'function') { hydrate_stateful(); } } catch (__e) { const __root = document.querySelector('#app'); if (__root) { __root.innerHTML = '<button>Recovered</button>'; } const __status = document.getElementById('status'); if (__status) { __status.textContent = 'RECOVERY:ok'; } }"
+}
+
+test "client runtime stateful module" {
+    let js: str = stateful_component_module()
+    assert js.contains("mount_stateful")
+    assert js.contains("replaceChildren")
+    assert js.contains("addEventListener")
+}

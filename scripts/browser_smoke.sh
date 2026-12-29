@@ -33,4 +33,6 @@ DOM4=$(/Applications/Google\ Chrome.app/Contents/MacOS/Google\ Chrome --headless
 echo "$DOM4" | grep -q "RECONCILE:Item 2: 1"
 DOM5=$(/Applications/Google\ Chrome.app/Contents/MacOS/Google\ Chrome --headless=new --disable-gpu --virtual-time-budget=4000 --dump-dom http://127.0.0.1:3000/action 2>/dev/null)
 echo "$DOM5" | grep -q "ACTION:action:Hello, Ada"
-echo "Browser smoke: OK (native SSR, hydration, reactive counter, reconciliation, streaming, server action, route, server function)"
+DOM6=$(/Applications/Google\ Chrome.app/Contents/MacOS/Google\ Chrome --headless=new --disable-gpu --virtual-time-budget=6000 --dump-dom http://127.0.0.1:3000/stateful 2>/dev/null)
+echo "$DOM6" | grep -q "STATEFUL:State: 1"
+echo "Browser smoke: OK (native SSR, hydration, reactive counter, reconciliation, state/effects, streaming, server action, route, server function)"

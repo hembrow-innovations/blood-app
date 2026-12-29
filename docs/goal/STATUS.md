@@ -29,5 +29,6 @@ Continue type system, component reactivity/reconciliation, router typing, data/R
 - Phase 4 vertical slice: typed dynamic route `/users/{id}`, server function `/api/fn/{name}`, file-backed cache with invalidation, loader/action/mutation endpoints, router file-route helper; browser smoke covers all.
 - Streaming/Suspense vertical slice: `/streaming` and `/sse`, rendering suspense/stream/recovery helpers, browser smoke verifies resolved chunks and recovery.
 - Reconciliation vertical slice: keyed list reconciliation with state recovery and effect cleanup; browser smoke verifies `RECONCILE:Item 2: 1`.
+- Component state/effects vertical slice: stateful component with effects and cleanup; browser smoke verifies `STATEFUL:State: 1`.
 - Server action vertical slice: POST action with CSRF origin check, validation, pending/result handling, and browser smoke verifies `ACTION:action:Hello, Ada`.
 - Compiler typed IR vertical slice: IrType/IrExpr/IrFunction/IrModule, semantic lowering, differential smoke verifies generated behavior.

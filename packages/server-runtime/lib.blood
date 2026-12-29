@@ -17,6 +17,7 @@ priv layer HelloWebApp: http.App needs { std.sys.Fs } {
         b.add(http.Method.Get, "/streaming", 11u32)?
         b.add(http.Method.Get, "/sse", 12u32)?
         b.add(http.Method.Get, "/reconcile", 13u32)?
+        b.add(http.Method.Get, "/stateful", 15u32)?
         b.add(http.Method.Get, "/action", 14u32)?
     }
     fn handle(mut req: http.Request) -> http.Response {
@@ -101,6 +102,11 @@ priv layer HelloWebApp: http.App needs { std.sys.Fs } {
             13u32 => {
                 let js: str = client_runtime.reconcile_module()
                 let html: str = "<!doctype html><html><body><div id='app'></div><div id='status'>PENDING</div><script type='module'>${js}\ntry { mount_reconcile('#app'); } catch (__e) { const __status = document.getElementById('status'); if (__status) { __status.textContent = 'ERROR:' + __e; } }\nsetTimeout(() => { const __btn2 = Array.from(document.querySelectorAll('#app button')).find((b) => b.textContent.startsWith('Item 2')); if (__btn2) { __btn2.click(); } const __reorder = Array.from(document.querySelectorAll('#app button')).find((b) => b.textContent === 'Reorder'); if (__reorder) { __reorder.click(); } setTimeout(() => { const __btn2b = Array.from(document.querySelectorAll('#app button')).find((b) => b.textContent.startsWith('Item 2')); const __status = document.getElementById('status'); if (__status && __btn2b) { __status.textContent = 'RECONCILE:' + __btn2b.textContent + ':cleanups=' + (window.__reconcileCleanups || 0); } }, 0); }, 0);</script></body></html>"
+                http.Response { status: 200u16, content_type: "text/html", headers: "", body: http.Body.Text(move html) }
+            },
+            15u32 => {
+                let js: str = client_runtime.stateful_component_module()
+                let html: str = "<!doctype html><html><body><div id='app'></div><div id='status'>PENDING</div><script type='module'>${js}\nmount_stateful('#app');\nconst __btn = document.querySelector('#app button'); if (__btn) { __btn.click(); }\nconst __btn2 = document.querySelector('#app button');\nconst __status = document.getElementById('status');\nif (__status && __btn2) { __status.textContent = 'STATEFUL:' + __btn2.textContent + ':effects=' + (window.__statefulEffects || 0) + ':cleanups=' + (window.__statefulCleanups || 0); }</script></body></html>"
                 http.Response { status: 200u16, content_type: "text/html", headers: "", body: http.Body.Text(move html) }
             },
             _ => http.Response.ok(dispatch_server_fn("greet", "world")),
