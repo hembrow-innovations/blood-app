@@ -761,3 +761,13 @@ test "compiler source map entry" {
     let e: SourceMapEntry = source_map_entry(10u64, 5u64)
     assert e.original == 5u64
 }
+
+pub fn cache_hit(a: CacheKey, b: CacheKey) -> bool {
+    a.source_hash == b.source_hash && a.compiler_version == b.compiler_version
+}
+
+test "compiler cache hit" {
+    let a: CacheKey = cache_key("x", "0.0.26")
+    let b: CacheKey = cache_key("x", "0.0.26")
+    assert cache_hit(a, b)
+}
