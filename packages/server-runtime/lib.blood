@@ -40,3 +40,11 @@ pub fn main() needs { std.sys.Net, std.sys.Poll, std.sys.Clock } fails { std.sys
         http.serve(3000u16)?
     }
 }
+
+pub fn log_line(move msg: str) -> str {
+    "[blood-web] ${msg}"
+}
+
+test "server log line" {
+    assert log_line("hi").contains("blood-web")
+}
