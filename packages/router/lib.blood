@@ -201,3 +201,11 @@ pub fn route_group(move name: str) -> str {
 test "router route group" {
     assert route_group("marketing") == "(marketing)"
 }
+
+pub fn parallel_slot(move name: str) -> str {
+    "@${name}"
+}
+
+test "router parallel slot" {
+    assert parallel_slot("modal") == "@modal"
+}
