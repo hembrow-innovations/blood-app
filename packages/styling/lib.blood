@@ -1,7 +1,17 @@
 namespace styling
 
-pub fn version() -> str { "0.1.0" }
+pub fn scope_class(move base: str, move hash: str) -> str {
+    "${base}_${hash}"
+}
 
-test "styling version" {
-    assert version() == "0.1.0"
+pub fn minify_css(move css: str) -> str {
+    css.trim()
+}
+
+test "styling scope" {
+    assert scope_class("btn", "abc") == "btn_abc"
+}
+
+test "styling minify" {
+    assert minify_css("  a { }  ") == "a { }"
 }
