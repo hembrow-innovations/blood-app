@@ -128,3 +128,11 @@ pub fn cache_tag(move tag: str) -> str {
 test "data cache tag" {
     assert cache_tag("posts") == "posts"
 }
+
+pub fn revalidate_path(move path: str) -> str {
+    "revalidate:${path}"
+}
+
+test "data revalidate path" {
+    assert revalidate_path("/posts") == "revalidate:/posts"
+}
