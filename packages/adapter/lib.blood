@@ -1,7 +1,19 @@
 namespace adapter
 
-pub fn version() -> str { "0.1.0" }
+pub enum AdapterKind {
+    Node,
+    Static,
+    Container,
+}
 
-test "adapter version" {
-    assert version() == "0.1.0"
+pub fn adapter_name(k: AdapterKind) -> str {
+    match k {
+        AdapterKind.Node => "node",
+        AdapterKind.Static => "static",
+        AdapterKind.Container => "container",
+    }
+}
+
+test "adapter name" {
+    assert adapter_name(AdapterKind.Static) == "static"
 }
