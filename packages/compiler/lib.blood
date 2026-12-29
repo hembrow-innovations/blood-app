@@ -771,3 +771,11 @@ test "compiler cache hit" {
     let b: CacheKey = cache_key("x", "0.0.26")
     assert cache_hit(a, b)
 }
+
+pub fn source_map_json(move file: str) -> str {
+    "source-map:${file}"
+}
+
+test "compiler source map json" {
+    assert source_map_json("out.js").contains("source-map")
+}
