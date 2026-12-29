@@ -201,3 +201,16 @@ test "server integration full" {
     assert route == "/users/42"
     assert rpc.contains("fetch")
 }
+
+pub fn dispatch_server_fn(move name: str, move body: str) -> str {
+    if name == "greet" {
+        "Hello, ${body}"
+    } else {
+        "unknown function"
+    }
+}
+
+test "server dispatch server fn" {
+    assert dispatch_server_fn("greet", "world") == "Hello, world"
+    assert dispatch_server_fn("missing", "") == "unknown function"
+}
