@@ -1,9 +1,17 @@
 namespace config
 
-pub fn greet() -> str {
-    "hello from config\n"
+pub struct WebConfig {
+    pub port: u16 = 3000u16,
+    pub base_path: str = "",
 }
 
-test "greets" {
-    assert greet() == "hello from config\n"
+pub fn default_config() -> WebConfig { WebConfig {} }
+
+pub fn validate(c: WebConfig) -> bool {
+    c.port > 0u16
+}
+
+test "config default valid" {
+    let c: WebConfig = default_config()
+    assert validate(c)
 }

@@ -1,9 +1,13 @@
 namespace data
 
-pub fn greet() -> str {
-    "hello from data\n"
+pub struct ServerFn {
+    pub name: str,
+    pub endpoint: str,
 }
 
-test "greets" {
-    assert greet() == "hello from data\n"
+pub fn server_fn(move name: str, move endpoint: str) -> ServerFn { ServerFn { name, endpoint } }
+
+test "data server_fn" {
+    let f: ServerFn = server_fn("greet", "/_fn/greet")
+    assert f.endpoint == "/_fn/greet"
 }

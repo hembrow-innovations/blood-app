@@ -1,9 +1,15 @@
 namespace router
 
-pub fn greet() -> str {
-    "hello from router\n"
+pub struct Route {
+    pub path: str,
+    pub id: u32,
 }
 
-test "greets" {
-    assert greet() == "hello from router\n"
+pub fn route(move path: str, id: u32) -> Route { Route { path, id } }
+
+pub fn match_path(r: Route, p: str) -> bool { r.path == p }
+
+test "router match" {
+    let r: Route = route("/a", 1u32)
+    assert match_path(r, "/a")
 }

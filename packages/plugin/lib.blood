@@ -1,9 +1,7 @@
 namespace plugin
 
-pub fn greet() -> str {
-    "hello from plugin\n"
-}
+pub fn version() -> str { "0.1.0" }
 
-test "greets" {
-    assert greet() == "hello from plugin\n"
+test "plugin version" {
+    assert version() == "0.1.0"
 }

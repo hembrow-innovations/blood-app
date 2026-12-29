@@ -1,9 +1,7 @@
 namespace styling
 
-pub fn greet() -> str {
-    "hello from styling\n"
-}
+pub fn version() -> str { "0.1.0" }
 
-test "greets" {
-    assert greet() == "hello from styling\n"
+test "styling version" {
+    assert version() == "0.1.0"
 }

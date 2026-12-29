@@ -1,9 +1,7 @@
 namespace adapter
 
-pub fn greet() -> str {
-    "hello from adapter\n"
-}
+pub fn version() -> str { "0.1.0" }
 
-test "greets" {
-    assert greet() == "hello from adapter\n"
+test "adapter version" {
+    assert version() == "0.1.0"
 }

@@ -1,9 +1,7 @@
 namespace dev_server
 
-pub fn greet() -> str {
-    "hello from dev_server\n"
-}
+pub fn version() -> str { "0.1.0" }
 
-test "greets" {
-    assert greet() == "hello from dev_server\n"
+test "dev-server version" {
+    assert version() == "0.1.0"
 }
