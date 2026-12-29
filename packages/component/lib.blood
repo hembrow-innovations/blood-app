@@ -435,3 +435,17 @@ test "component full component" {
     assert c.contains("function hydrate_Counter")
     assert c.contains("addEventListener")
 }
+
+pub fn ssr_hydrate_full(move component: str) -> str {
+    let ssr: str = "function ${component}() { return '<div data-c=\"${component}\">0</div>'; }"
+    let hyd: str = "function hydrate_${component}() { const el = document.querySelector('[data-c=\"${component}\"]'); if (el) { el.addEventListener('click', () => { el.textContent = '1'; }); } }"
+    "${ssr}\\n${hyd}"
+}
+
+test "component ssr hydrate full" {
+    let code: str = ssr_hydrate_full("Counter")
+    assert code.contains("function Counter")
+    assert code.contains("function hydrate_Counter")
+    assert code.contains("addEventListener")
+    assert code.contains("querySelector")
+}
