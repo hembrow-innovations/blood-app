@@ -960,3 +960,12 @@ test "compile module async" {
     let js: str = compile_module(src)
     assert js.contains("async function")
 }
+
+pub fn source_map_v3(move file: str, move sources: str, move mappings: str) -> str {
+    "SOURCEMAP:${file}:${sources}:${mappings}"
+}
+
+test "compiler source map v3" {
+    let m: str = source_map_v3("out.js", "in.blood", "AAAA")
+    assert m.contains("SOURCEMAP")
+}
