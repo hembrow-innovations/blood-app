@@ -152,3 +152,11 @@ pub fn connection_draining(enabled: bool) -> str {
 test "server connection draining" {
     assert connection_draining(true) == "draining"
 }
+
+pub fn trusted_proxy(enabled: bool) -> bool {
+    enabled
+}
+
+test "server trusted proxy" {
+    assert trusted_proxy(true)
+}
