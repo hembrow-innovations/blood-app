@@ -411,3 +411,16 @@ test "component ssr + hydrate full" {
     assert hyd.contains("addEventListener")
     assert hyd.contains("querySelector")
 }
+
+pub fn ssr_hydrate_integration(move component: str, move html: str, move selector: str) -> str {
+    let ssr: str = "function ${component}() { return ${html}; }"
+    let hyd: str = "function hydrate_${component}() { const _el = document.querySelector('${selector}'); if (_el) { console.log('hydrated ${component}'); } }"
+    "${ssr}\\n${hyd}"
+}
+
+test "component ssr hydrate integration" {
+    let code: str = ssr_hydrate_integration("Counter", "\"<button>0</button>\"", "button")
+    assert code.contains("function Counter")
+    assert code.contains("function hydrate_Counter")
+    assert code.contains("querySelector")
+}
