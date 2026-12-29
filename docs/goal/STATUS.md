@@ -13,7 +13,7 @@ Phase 2/3/4/5 — Foundations (in progress)
 - Styling: scoping, minify, font preload, srcset, inline svg, tests
 - Bundler: minify, hash, asset url, etag, tests
 - Config: default, validate, merge, spa mode, log level, public env name, valid port, env file, tests
-- CLI: doctor, version, setup, build, start, agent sync, tests
+- CLI: doctor, version, setup, build, start, dev, preview, analyze, bench, upgrade, e2e, check, test, agent sync, tests
 - 16 packages with real implementations/tests
 - All checks/tests pass
 
