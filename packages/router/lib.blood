@@ -300,3 +300,21 @@ test "router param names" {
     assert names[0] == "id"
     assert names[1] == "pid"
 }
+
+pub fn generate_route_type(pattern: str) -> str {
+    let names: Vec<str> = param_names(pattern)
+    let out: str = "struct RouteParams {\\n"
+    let i: u64 = 0u64
+    while i < names.len() {
+        out = "${out}    ${names[i]}: str,\\n"
+        i = i + 1u64
+    }
+    out = "${out}}"
+    out
+}
+
+test "router generate route type" {
+    let t: str = generate_route_type("/users/{id}")
+    assert t.contains("struct RouteParams")
+    assert t.contains("id: str")
+}
