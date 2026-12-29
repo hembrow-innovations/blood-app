@@ -233,3 +233,15 @@ test "server component ssr hydration integration" {
 }
 
 
+
+test "server component ssr hydration integration v2" {
+    let js: str = compiler.compile_module("pub struct Counter { value: i64 }\npub fn render() -> str { \"<div>0</div>\" }\npub async fn hydrate() -> str { await render() }")
+    let html: str = component.render_to_string(component.element("div"))
+    let dom: str = component.create_element_js("div")
+    let page: str = "<!doctype html><html><body>${html}<script>${js}\\n${dom}</script></body></html>"
+    assert page.contains("<div>")
+    assert js.contains("class Counter")
+    assert js.contains("async function hydrate")
+    assert js.contains("sourceMappingURL")
+    assert dom.contains("createElement")
+}

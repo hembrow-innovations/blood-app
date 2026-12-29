@@ -945,6 +945,7 @@ pub fn compile_module(src: str) -> str {
             pos = pos + 1u64
         }
     }
+    out = "${out}\n//# sourceMappingURL=in.blood.map"
     out
 }
 
