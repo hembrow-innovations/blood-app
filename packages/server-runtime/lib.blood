@@ -214,3 +214,13 @@ test "server dispatch server fn" {
     assert dispatch_server_fn("greet", "world") == "Hello, world"
     assert dispatch_server_fn("missing", "") == "unknown function"
 }
+
+test "server component ssr hydration integration" {
+    let js: str = compiler.compile_module("pub struct Counter { value: i64 }\npub fn render() -> str { \"<div>0</div>\" }")
+    let html: str = component.render_to_string(component.element("div"))
+    let dom: str = component.create_element_js("div")
+    let page: str = "<!doctype html><html><body>${html}<script>${js}\\n${dom}</script></body></html>"
+    assert page.contains("<div>")
+    assert page.contains("class Counter")
+    assert page.contains("createElement")
+}
