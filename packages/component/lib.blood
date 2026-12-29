@@ -371,3 +371,11 @@ test "component dom create" {
 test "component dom append" {
     assert append_child_js("p", "c") == "p.appendChild(c)"
 }
+
+pub fn hydrate_component(move name: str, move selector: str) -> str {
+    "hydrate(${name}, '${selector}')"
+}
+
+test "component hydrate" {
+    assert hydrate_component("Counter", "#app") == "hydrate(Counter, '#app')"
+}
