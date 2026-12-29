@@ -1164,3 +1164,34 @@ test "compiler compile with sourcemap" {
     assert cm.js.contains("function f")
     assert cm.sourcemap.contains("SOURCEMAP")
 }
+
+pub struct SemanticResult {
+    pub ok: bool,
+    pub errors: u64,
+}
+
+pub fn analyze(src: str) -> SemanticResult {
+    let toks: Vec<Token> = tokenize(src)
+    // count function definitions
+    let fn_count: u64 = 0u64
+    let i: u64 = 0u64
+    while i < toks.len() {
+        if toks[i].kind == TokenKind.KeywordFn {
+            fn_count = fn_count + 1u64
+        }
+        i = i + 1u64
+    }
+    // basic: ok if at least one function defined
+    let ok: bool = fn_count > 0u64
+    SemanticResult { ok, errors: if ok { 0u64 } else { 1u64 } }
+}
+
+test "compiler analyze ok" {
+    let r: SemanticResult = analyze("pub fn f() -> i64 { 1 }")
+    assert r.ok
+}
+
+test "compiler analyze empty" {
+    let r: SemanticResult = analyze("")
+    assert !r.ok
+}
