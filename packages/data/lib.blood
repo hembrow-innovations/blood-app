@@ -160,3 +160,12 @@ pub fn csrf_token(move seed: str) -> str {
 test "data csrf token" {
     assert csrf_token("abc") == "abc"
 }
+
+pub fn origin_allowed(move origin: str, move allowed: str) -> bool {
+    origin == allowed
+}
+
+test "data origin allowed" {
+    assert origin_allowed("http://localhost", "http://localhost")
+    assert !origin_allowed("http://evil", "http://localhost")
+}
