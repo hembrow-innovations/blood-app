@@ -169,3 +169,11 @@ test "data origin allowed" {
     assert origin_allowed("http://localhost", "http://localhost")
     assert !origin_allowed("http://evil", "http://localhost")
 }
+
+pub fn upload_allowed(size: u64, limit: u64) -> bool {
+    size <= limit
+}
+
+test "data upload allowed" {
+    assert upload_allowed(10u64, 100u64)
+}
