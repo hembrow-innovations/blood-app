@@ -1,0 +1,9 @@
+namespace router
+
+pub fn greet() -> str {
+    "hello from router\n"
+}
+
+test "greets" {
+    assert greet() == "hello from router\n"
+}

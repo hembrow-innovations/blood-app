@@ -1,0 +1,9 @@
+namespace component
+
+pub fn greet() -> str {
+    "hello from component\n"
+}
+
+test "greets" {
+    assert greet() == "hello from component\n"
+}

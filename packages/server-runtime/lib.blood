@@ -1,0 +1,23 @@
+namespace server_runtime
+
+
+priv layer HelloWebApp: http.App {
+    fn routes(mut b: http.RouterBuilder) fails { http.RouteConflict } {
+        b.add(http.Method.Get, "/", 0u32)?
+        b.add(http.Method.Get, "/api/hello", 1u32)?
+    }
+    fn handle(mut req: http.Request) -> http.Response {
+        if http.unmatched_response(req) is .Some(res) { return res }
+        match req.route_id() {
+            0u32 => http.Response.ok("hello blood web"),
+            _ => http.Response.ok("api hello"),
+        }
+    }
+}
+
+test "server hello" {
+    provide { HelloWebApp } {
+        let r: http.Response = http.call(http.Method.Get, "/")
+        assert r.status == 200u16
+    }
+}

@@ -1,0 +1,9 @@
+namespace config
+
+pub fn greet() -> str {
+    "hello from config\n"
+}
+
+test "greets" {
+    assert greet() == "hello from config\n"
+}

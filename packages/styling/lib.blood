@@ -1,0 +1,9 @@
+namespace styling
+
+pub fn greet() -> str {
+    "hello from styling\n"
+}
+
+test "greets" {
+    assert greet() == "hello from styling\n"
+}

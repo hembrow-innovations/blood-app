@@ -1,0 +1,9 @@
+namespace dev_server
+
+pub fn greet() -> str {
+    "hello from dev_server\n"
+}
+
+test "greets" {
+    assert greet() == "hello from dev_server\n"
+}

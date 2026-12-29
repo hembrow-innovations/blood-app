@@ -1,0 +1,9 @@
+namespace client_runtime
+
+pub fn greet() -> str {
+    "hello from client_runtime\n"
+}
+
+test "greets" {
+    assert greet() == "hello from client_runtime\n"
+}

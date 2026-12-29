@@ -1,0 +1,9 @@
+namespace plugin
+
+pub fn greet() -> str {
+    "hello from plugin\n"
+}
+
+test "greets" {
+    assert greet() == "hello from plugin\n"
+}

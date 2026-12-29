@@ -1,0 +1,9 @@
+namespace adapter
+
+pub fn greet() -> str {
+    "hello from adapter\n"
+}
+
+test "greets" {
+    assert greet() == "hello from adapter\n"
+}

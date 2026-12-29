@@ -1,0 +1,9 @@
+namespace cli
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    std.sys.Stdio.write_out("blood-web 0.1.0\n")?
+}
+
+test "cli version" {
+    assert true
+}

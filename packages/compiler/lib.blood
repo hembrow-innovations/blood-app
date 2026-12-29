@@ -1,0 +1,270 @@
+namespace compiler
+
+@derive(Copy, Eq, Show)
+pub enum TokenKind {
+    Eof,
+    Ident,
+    Int,
+    LParen,
+    RParen,
+    LBrace,
+    RBrace,
+    Plus,
+    Minus,
+    Star,
+    Slash,
+    Comma,
+    Arrow,
+    Semicolon,
+    KeywordFn,
+    KeywordPub,
+    KeywordLet,
+    KeywordReturn,
+}
+
+@derive(Eq, Show)
+pub struct Token {
+    pub kind: TokenKind,
+    pub text: str,
+    pub line: u64,
+    pub col: u64,
+}
+
+pub fn is_ident_start(b: u8) -> bool {
+    (b >= 'a' && b <= 'z') || (b >= 'A' && b <= 'Z') || b == '_'
+}
+
+pub fn is_ident_cont(b: u8) -> bool {
+    is_ident_start(b) || (b >= '0' && b <= '9')
+}
+
+pub fn is_digit(b: u8) -> bool {
+    b >= '0' && b <= '9'
+}
+
+pub fn tokenize(src: str) -> Vec<Token> {
+    let tokens: Vec<Token> = Vec.new()
+    let n: u64 = src.len()
+    let i: u64 = 0u64
+    let line: u64 = 1u64
+    let col: u64 = 1u64
+    loop {
+        if i >= n { break }
+        let b: u8 = src.byte(i)
+        if b == ' ' || b == '\t' || b == '\r' {
+            i = i + 1u64
+            col = col + 1u64
+            continue
+        }
+        if b == '\n' {
+            i = i + 1u64
+            line = line + 1u64
+            col = 1u64
+            continue
+        }
+        if is_digit(b) {
+            let start: u64 = i
+            while i < n && is_digit(src.byte(i)) { i = i + 1u64 }
+            let text: str = (src[start..i]).clone()
+            tokens.push(Token { kind: TokenKind.Int, text, line, col })
+            col = col + (i - start)
+            continue
+        }
+        if is_ident_start(b) {
+            let start: u64 = i
+            while i < n && is_ident_cont(src.byte(i)) { i = i + 1u64 }
+            let text: str = (src[start..i]).clone()
+            let kind: TokenKind = if text == "fn" { TokenKind.KeywordFn }
+                else if text == "pub" { TokenKind.KeywordPub }
+                else if text == "let" { TokenKind.KeywordLet }
+                else if text == "return" { TokenKind.KeywordReturn }
+                else { TokenKind.Ident }
+            tokens.push(Token { kind, text, line, col })
+            col = col + (i - start)
+            continue
+        }
+        let ch: str = src[i..i+1u64].clone()
+        let kind: TokenKind = if b == '(' { TokenKind.LParen }
+            else if b == ')' { TokenKind.RParen }
+            else if b == '{' { TokenKind.LBrace }
+            else if b == '}' { TokenKind.RBrace }
+            else if b == '+' { TokenKind.Plus }
+            else if b == '-' {
+                if i + 1u64 < n && src.byte(i+1u64) == '>' {
+                    i = i + 2u64
+                    col = col + 2u64
+                    tokens.push(Token { kind: TokenKind.Arrow, text: "->", line, col: col - 2u64 })
+                    continue
+                }
+                TokenKind.Minus
+            }
+            else if b == '*' { TokenKind.Star }
+            else if b == '/' { TokenKind.Slash }
+            else if b == ',' { TokenKind.Comma }
+            else if b == ';' { TokenKind.Semicolon }
+            else { TokenKind.Ident }
+        let is_single: bool = kind == TokenKind.Minus || kind == TokenKind.Star || kind == TokenKind.Slash || kind == TokenKind.Plus || kind == TokenKind.LParen || kind == TokenKind.RParen || kind == TokenKind.LBrace || kind == TokenKind.RBrace || kind == TokenKind.Comma || kind == TokenKind.Semicolon
+        if is_single {
+            tokens.push(Token { kind, text: ch, line, col })
+            i = i + 1u64
+            col = col + 1u64
+            continue
+        }
+        i = i + 1u64
+        col = col + 1u64
+    }
+    tokens.push(Token { kind: TokenKind.Eof, text: "", line, col })
+    tokens
+}
+
+test "tokenize basic" {
+    let toks: Vec<Token> = tokenize("pub fn add(a: i64, b: i64) -> i64 { a + b }")
+    assert toks.len() > 0u64
+}
+
+// --- Minimal expression compiler (subset) ---
+
+pub fn skip_ws(src: str, mut pos: u64) {
+    let n: u64 = src.len()
+    while pos < n {
+        let b: u8 = src.byte(pos)
+        if b == ' ' || b == '\t' || b == '\n' || b == '\r' {
+            pos = pos + 1u64
+        } else {
+            break
+        }
+    }
+}
+
+pub fn parse_number(src: str, mut pos: u64) -> str {
+    let n: u64 = src.len()
+    let start: u64 = pos
+    while pos < n && src.byte(pos) >= '0' && src.byte(pos) <= '9' {
+        pos = pos + 1u64
+    }
+    src[start..pos].clone()
+}
+
+// Compile a simple additive expression to JS. Supports + - * / and parentheses and identifiers/integers.
+pub fn compile_expr(src: str) -> str {
+    // We'll do a recursive descent with a mutable cursor stored in a one-element Vec? 
+    // Simpler: implement iterative shunting? Use recursive helper with pos by value returning (js, newpos).
+    let (js, _pos) = parse_expr(src, 0u64)
+    js
+}
+
+pub fn parse_expr(src: str, pos: u64) -> (str, u64) {
+    let (lhs, p) = parse_term(src, pos)
+    skip_ws(src, mut p)
+    let n: u64 = src.len()
+    while p < n {
+        let b: u8 = src.byte(p)
+        if b == '+' {
+            p = p + 1u64
+            let (rhs, np) = parse_term(src, p)
+            p = np
+            lhs = "(${lhs} + ${rhs})"
+        } else if b == '-' {
+            p = p + 1u64
+            let (rhs, np) = parse_term(src, p)
+            p = np
+            lhs = "(${lhs} - ${rhs})"
+        } else {
+            break
+        }
+        skip_ws(src, mut p)
+    }
+    (lhs, p)
+}
+
+pub fn parse_term(src: str, pos: u64) -> (str, u64) {
+    let (lhs, p) = parse_factor(src, pos)
+    skip_ws(src, mut p)
+    let n: u64 = src.len()
+    while p < n {
+        let b: u8 = src.byte(p)
+        if b == '*' {
+            p = p + 1u64
+            let (rhs, np) = parse_factor(src, p)
+            p = np
+            lhs = "(${lhs} * ${rhs})"
+        } else if b == '/' {
+            p = p + 1u64
+            let (rhs, np) = parse_factor(src, p)
+            p = np
+            lhs = "(${lhs} / ${rhs})"
+        } else {
+            break
+        }
+        skip_ws(src, mut p)
+    }
+    (lhs, p)
+}
+
+pub fn parse_factor(src: str, pos: u64) -> (str, u64) {
+    let p: u64 = pos
+    skip_ws(src, mut p)
+    let n: u64 = src.len()
+    if p >= n { return ("0", p) }
+    let b: u8 = src.byte(p)
+    if b == '(' {
+        p = p + 1u64
+        let (inner, np) = parse_expr(src, p)
+        p = np
+        skip_ws(src, mut p)
+        if p < n && src.byte(p) == ')' { p = p + 1u64 }
+        return (inner, p)
+    }
+    if b >= '0' && b <= '9' {
+        let start: u64 = p
+        while p < n && src.byte(p) >= '0' && src.byte(p) <= '9' { p = p + 1u64 }
+        let num: str = src[start..p].clone()
+        return (num, p)
+    }
+    // identifier
+    if (b >= 'a' && b <= 'z') || (b >= 'A' && b <= 'Z') || b == '_' {
+        let start: u64 = p
+        while p < n {
+            let c: u8 = src.byte(p)
+            if (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '_' {
+                p = p + 1u64
+            } else {
+                break
+            }
+        }
+        let name: str = src[start..p].clone()
+        // function call?
+        skip_ws(src, mut p)
+        if p < n && src.byte(p) == '(' {
+            p = p + 1u64
+            let args: str = ""
+            let first: bool = true
+            skip_ws(src, mut p)
+            if p < n && src.byte(p) != ')' {
+                loop {
+                    let (argjs, np) = parse_expr(src, p)
+                    p = np
+                    if first { args = argjs; first = false }
+                    else { args = "${args}, ${argjs}" }
+                    skip_ws(src, mut p)
+                    if p < n && src.byte(p) == ',' { p = p + 1u64; skip_ws(src, mut p); continue }
+                    break
+                }
+            }
+            if p < n && src.byte(p) == ')' { p = p + 1u64 }
+            return ("${name}(${args})", p)
+        }
+        return (name, p)
+    }
+    ("0", p + 1u64)
+}
+
+test "compile expr add" {
+    let js: str = compile_expr("1 + 2 * 3")
+    assert js == "(1 + (2 * 3))"
+}
+
+test "compile expr call" {
+    let js: str = compile_expr("foo(1, 2 + 3)")
+    assert js == "foo(1, (2 + 3))"
+}

@@ -1,0 +1,9 @@
+namespace rendering
+
+pub fn greet() -> str {
+    "hello from rendering\n"
+}
+
+test "greets" {
+    assert greet() == "hello from rendering\n"
+}

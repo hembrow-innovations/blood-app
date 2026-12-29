@@ -1,0 +1,12 @@
+# Blood Web Parity Matrix
+
+Reference releases (to be pinned at Phase 0 completion):
+- Next.js: latest stable App Router (record URL/version)
+- TanStack Start: latest stable (record URL/version)
+- React: latest stable (record URL/version)
+
+Columns: ID | Reference capability | Observable behavior | Blood Web API | Implementation | Tests | Docs/Examples | Status
+
+Status values: planned | in-progress | done | blocked
+
+Rows are added per capability; explicit lists in GOAL.md are a floor.

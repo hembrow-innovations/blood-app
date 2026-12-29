@@ -1,0 +1,4 @@
+Package {
+    name: "client_runtime"
+    version: "0.1.0"
+}

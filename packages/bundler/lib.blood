@@ -1,0 +1,9 @@
+namespace bundler
+
+pub fn greet() -> str {
+    "hello from bundler\n"
+}
+
+test "greets" {
+    assert greet() == "hello from bundler\n"
+}

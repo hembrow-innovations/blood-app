@@ -1,0 +1,4 @@
+Package {
+    name: "adapter"
+    version: "0.1.0"
+}
