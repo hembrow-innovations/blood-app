@@ -176,3 +176,11 @@ pub fn http2_enabled(flag: bool) -> bool {
 test "server http2 enabled" {
     assert http2_enabled(true)
 }
+
+pub fn https_enabled(flag: bool) -> bool {
+    flag
+}
+
+test "server https enabled" {
+    assert https_enabled(true)
+}
