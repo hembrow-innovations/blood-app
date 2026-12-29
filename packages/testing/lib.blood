@@ -7,3 +7,11 @@ pub fn assert_eq_str(move a: str, move b: str) -> bool {
 test "testing helper" {
     assert assert_eq_str("x", "x")
 }
+
+pub fn snapshot_equal(move actual: str, move expected: str) -> bool {
+    actual == expected
+}
+
+test "testing snapshot" {
+    assert snapshot_equal("a", "a")
+}
