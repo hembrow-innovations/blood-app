@@ -72,3 +72,11 @@ test "rendering selective hydration" {
     assert selective_hydration(true) == "hydrate"
     assert selective_hydration(false) == "static"
 }
+
+pub fn ppr_shell(move content: str) -> str {
+    "<shell>${content}</shell>"
+}
+
+test "rendering ppr shell" {
+    assert ppr_shell("x") == "<shell>x</shell>"
+}
