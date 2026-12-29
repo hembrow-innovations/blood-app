@@ -136,3 +136,11 @@ pub fn forwarded_proto(move proto: str) -> str {
 test "server forwarded proto" {
     assert forwarded_proto("https") == "https"
 }
+
+pub fn timeout_ms(ms: u64) -> u64 {
+    ms
+}
+
+test "server timeout ms" {
+    assert timeout_ms(5000u64) == 5000u64
+}
