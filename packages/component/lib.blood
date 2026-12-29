@@ -271,3 +271,16 @@ test "component template" {
     let t: Template = template("default")
     assert t.name == "default"
 }
+
+pub struct ClientOnly {
+    pub name: str,
+}
+
+pub fn client_only(move name: str) -> ClientOnly {
+    ClientOnly { name }
+}
+
+test "component client only" {
+    let c: ClientOnly = client_only("Widget")
+    assert c.name == "Widget"
+}
