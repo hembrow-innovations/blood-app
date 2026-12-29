@@ -4,12 +4,12 @@
 Phase 2/3/4/5 — Foundations (in progress)
 
 ## Evidence
-- Compiler: tokenizer, expressions, multi-statement functions, diagnostics, cache key, cache hit, invalidation, determinism, source map entry/json, tests
-- Component: VNode, render-to-string, state, effect, context, ref, error boundary, memo, transition, deferred, suspense, portal, lazy, island, loading, template, client-only, server component, tests
+- Compiler: tokenizer, expressions, multi-statement functions, structs, enums, async functions, modules, diagnostics, cache key, cache hit, invalidation, determinism, source map entry/json, tests
+- Component: VNode, render-to-string, reconciliation, state, effect, context, ref, error boundary, memo, transition, deferred, suspense, portal, lazy, island, loading, template, client-only, server component, tests
 - Rendering: SSR, chunks, revalidation, hydration marker, metadata, selective hydration, PPR shell, CSP nonce, OG, robots, sitemap, JSON-LD, canonical, viewport, tests
-- Router: segmentation, dynamic, matching, param extraction, path building, websocket, conflict, i18n, trailing slash, base path, redirect, not-found, forbidden, unauthorized, route groups, parallel slots, intercepting, catch-all, optional catch-all, route handler, tests
-- Data: JSON encode/decode, cache, endpoints, form actions, SSE, cookies, memo/dedup/single-flight/SWR/cache tags/revalidation/draft/preview/CSRF/origin/upload/safe-redirect/path-safe/loader/action/mutation/RPC limits, tests
-- Server-runtime: production server, health, log, generated JS, middleware, size limit, CORS, compression, graceful shutdown, content type, host validation, forwarded proto, timeout, connection draining, trusted proxy, websocket, HTTP/2, HTTPS, tests
+- Router: segmentation, dynamic, matching, param extraction, path building, websocket, conflict, i18n, trailing slash, base path, redirect, not-found, forbidden, unauthorized, route groups, parallel slots, intercepting, catch-all, optional catch-all, route handler, typed routes, tests
+- Data: JSON encode/decode, cache, endpoints, form actions, SSE, cookies, memo/dedup/single-flight/SWR/cache tags/revalidation/draft/preview/CSRF/origin/upload/safe-redirect/path-safe/loader/action/mutation/RPC limits, server registry, tests
+- Server-runtime: production server, health, log, generated JS, compiled module serving, middleware, size limit, CORS, compression, graceful shutdown, content type, host validation, forwarded proto, timeout, connection draining, trusted proxy, websocket, HTTP/2, HTTPS, tests
 - Styling: scoping, minify, font preload, srcset, inline svg, tests
 - Bundler: minify, hash, asset url, etag, tests
 - Config: default, validate, merge, spa mode, log level, public env name, valid port, env file, tests
