@@ -270,3 +270,17 @@ pub fn rpc_client(move fn_name: str, move args: str) -> str {
 test "data rpc client" {
     assert rpc_client("greet", "{ name: 'x' }").contains("fetch")
 }
+
+pub fn rpc_execute(move fn_name: str, move input_json: str) -> str {
+    if fn_name == "greet" {
+        let payload: Payload = payload("Hello", 1u64)
+        to_json(payload)
+    } else {
+        "{\"error\":\"unknown\"}"
+    }
+}
+
+test "data rpc execute" {
+    let r: str = rpc_execute("greet", "{}")
+    assert r.contains("Hello")
+}
