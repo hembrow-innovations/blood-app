@@ -1,12 +1,19 @@
 namespace server_runtime
 
 
-priv layer HelloWebApp: http.App {
+priv layer HelloWebApp: http.App needs { std.sys.Fs } {
     fn routes(mut b: http.RouterBuilder) fails { http.RouteConflict } {
         b.add(http.Method.Get, "/", 0u32)?
         b.add(http.Method.Get, "/about", 1u32)?
+        b.add(http.Method.Get, "/users/{id}", 4u32)?
         b.add(http.Method.Get, "/counter", 2u32)?
         b.add(http.Method.Get, "/api/hello", 3u32)?
+        b.add(http.Method.Get, "/api/fn/{name}", 5u32)?
+        b.add(http.Method.Get, "/api/cache/{key}", 6u32)?
+        b.add(http.Method.Get, "/api/invalidate/{key}", 7u32)?
+        b.add(http.Method.Get, "/api/loader/{id}", 8u32)?
+        b.add(http.Method.Post, "/api/action/greet", 9u32)?
+        b.add(http.Method.Get, "/api/mutation/{key}", 10u32)?
     }
     fn handle(mut req: http.Request) -> http.Response {
         if http.unmatched_response(req) is .Some(res) { return res }
@@ -23,13 +30,47 @@ priv layer HelloWebApp: http.App {
                 http.Response { status: 200u16, content_type: "text/html", headers: "", body: http.Body.Text(move html) }
             },
             3u32 => http.Response.ok(dispatch_server_fn("greet", "world")),
+            4u32 => {
+                let id: str = match req.param(0u64) { .Some(v) => v, .None => "unknown" }
+                http.Response { status: 200u16, content_type: "text/plain", headers: "", body: http.Body.Text("user:${id}") }
+            },
+            5u32 => {
+                let name: str = match req.param(0u64) { .Some(v) => v, .None => "unknown" }
+                http.Response.ok(dispatch_server_fn(name, ""))
+            },
+            6u32 => {
+                let key: str = match req.param(0u64) { .Some(v) => v, .None => "unknown" }
+                let cached: Option<str> = cache_lookup(key.clone()) ?? .None
+                match cached {
+                    .Some(v) => http.Response.ok("cached:${v}"),
+                    .None => {
+                        let value: str = "value-${key}"
+                        cache_store(key.clone(), value.clone()) ?? ()
+                        http.Response.ok("computed:${value}")
+                    },
+                }
+            },
+            7u32 => {
+                let key: str = match req.param(0u64) { .Some(v) => v, .None => "unknown" }
+                cache_invalidate(key.clone()) ?? ()
+                http.Response.ok("invalidated:${key}")
+            },
+            8u32 => {
+                let id: str = match req.param(0u64) { .Some(v) => v, .None => "unknown" }
+                http.Response.ok("loader:{\"id\":\"${id}\",\"loaded\":true}")
+            },
+            9u32 => http.Response.ok("action:ok"),
+            10u32 => {
+                let key: str = match req.param(0u64) { .Some(v) => v, .None => "unknown" }
+                http.Response.ok("mutation:${key}")
+            },
             _ => http.Response.ok(dispatch_server_fn("greet", "world")),
         }
     }
 }
 
 test "server hello" {
-    provide { HelloWebApp } {
+    provide { std.sys.Host, HelloWebApp } {
         let r: http.Response = http.call(http.Method.Get, "/")
         assert r.status == 200u16
     }
@@ -61,7 +102,7 @@ pub fn main() needs { std.sys.Stdio, std.sys.Env, std.sys.Fs, std.sys.Net, std.s
         std.sys.Stdio.write_out(js)?
         return
     }
-    provide { HelloWebApp } {
+    provide { std.sys.Host, HelloWebApp } {
         http.serve(3000u16)?
     }
 }
@@ -290,3 +331,61 @@ test "server full component integration" {
     assert html.contains("<script>")
 }
 
+
+pub fn cache_file() -> str {
+    "/tmp/scratchpad/blood-web-cache.txt"
+}
+
+pub fn cache_contents() -> str needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed } {
+    if std.sys.Fs.exists(cache_file())? { std.sys.Fs.read_text(cache_file())? } else { "" }
+}
+
+pub fn cache_lookup(move key: str) -> Option<str> needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed } {
+    let contents: str = cache_contents()?
+    let lines: Vec<str> = contents.lines()
+    let i: u64 = 0u64
+    while i < lines.len() {
+        let line: str = lines[i].clone()
+        let prefix: str = "${key}="
+        if line.starts_with(prefix) {
+            return .Some(line[prefix.len()..line.len()].clone())
+        }
+        i = i + 1u64
+    }
+    .None
+}
+
+pub fn cache_store(move key: str, move value: str) needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed } {
+    let contents: str = cache_contents()?
+    let lines: Vec<str> = contents.lines()
+    let out: Vec<str> = Vec.new()
+    let i: u64 = 0u64
+    let prefix: str = "${key}="
+    while i < lines.len() {
+        let line: str = lines[i].clone()
+        if !line.starts_with(prefix) {
+            out.push(line)
+        }
+        i = i + 1u64
+    }
+    out.push("${key}=${value}")
+    let joined: str = std.text.join(out, "\n")
+    std.sys.write_text(cache_file(), joined)?
+}
+
+pub fn cache_invalidate(move key: str) needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed } {
+    let contents: str = cache_contents()?
+    let lines: Vec<str> = contents.lines()
+    let out: Vec<str> = Vec.new()
+    let i: u64 = 0u64
+    let prefix: str = "${key}="
+    while i < lines.len() {
+        let line: str = lines[i].clone()
+        if !line.starts_with(prefix) {
+            out.push(line)
+        }
+        i = i + 1u64
+    }
+    let joined: str = std.text.join(out, "\n")
+    std.sys.write_text(cache_file(), joined)?
+}

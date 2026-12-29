@@ -278,6 +278,55 @@ test "router typed link" {
     assert typed_link("/users/{id}", "42") == "navigate('/users/{id}', 42)"
 }
 
+pub fn file_route(move path: str) -> str {
+    let p: str = path.clone()
+    if p.ends_with(".blood") {
+        p = p[0u64..p.len() - 6u64].clone()
+    }
+    let parts: Vec<str> = p.split("/")
+    let out: str = ""
+    let first: bool = true
+    let i: u64 = 0u64
+    while i < parts.len() {
+        let seg: str = parts[i].clone()
+        if seg.len() > 0u64 {
+            if !(seg.starts_with("(") && seg.ends_with(")")) {
+                if seg != "index" && seg != "page" && seg != "layout" && seg != "loading" && seg != "error" && seg != "app" && seg != "src" && seg != "routes" && seg != "pages" {
+                    let seg2: str = seg.clone()
+                    if seg.starts_with("[") && seg.ends_with("]") {
+                        let inner: str = seg[1u64..seg.len() - 1u64].clone()
+                        if inner.starts_with("...") {
+                            seg2 = "{${inner[3u64..inner.len()].clone()}}"
+                        } else {
+                            seg2 = "{${inner}}"
+                        }
+                    }
+                    if first {
+                        out = "/${seg2}"
+                        first = false
+                    } else {
+                        out = "${out}/${seg2}"
+                    }
+                }
+            }
+        }
+        i = i + 1u64
+    }
+    if out.len() == 0u64 { "/" } else { out }
+}
+
+test "router file route index" {
+    assert file_route("app/index.blood") == "/"
+}
+
+test "router file route dynamic" {
+    assert file_route("app/users/[id]/page.blood") == "/users/{id}"
+}
+
+test "router file route group and catch all" {
+    assert file_route("app/(marketing)/blog/[...slug]/page.blood") == "/blog/{slug}"
+}
+
 pub fn param_names(pattern: str) -> Vec<str> {
     let segs: Vec<str> = split_segments(pattern)
     let out: Vec<str> = Vec.new()
@@ -346,3 +395,4 @@ test "router boundary check client" {
     let r: compiler.SemanticResult = route_boundary_check("pub fn f() { let x = std.sys.Fs.read_text(\"a\") }", "client")
     assert !r.ok
 }
+

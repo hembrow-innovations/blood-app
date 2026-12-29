@@ -1,4 +1,5 @@
 Package {
     name: "component"
     version: "0.1.0"
+        deps: [Dep { name: "blood-web-compiler", source: .Path { path: "../compiler" } }]
 }
