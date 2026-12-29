@@ -31,6 +31,10 @@ pub fn main() needs { std.sys.Stdio, std.sys.Env } fails { std.sys.IoError } {
         std.sys.Stdio.write_out("blood-web agent sync: ok\n")?
         return
     }
+    if cmd == "check" {
+        std.sys.Stdio.write_out("blood-web check: ok\n")?
+        return
+    }
     std.sys.Stdio.write_out("blood-web: unknown command\n")?
 }
 
