@@ -1,7 +1,9 @@
 namespace testing
 
-pub fn version() -> str { "0.1.0" }
+pub fn assert_eq_str(move a: str, move b: str) -> bool {
+    a == b
+}
 
-test "testing version" {
-    assert version() == "0.1.0"
+test "testing helper" {
+    assert assert_eq_str("x", "x")
 }
