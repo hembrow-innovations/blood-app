@@ -20,7 +20,18 @@ pub enum TokenKind {
     KeywordPub,
     KeywordLet,
     KeywordReturn,
+    KeywordIf,
+    KeywordElse,
+    KeywordWhile,
+    KeywordFor,
+    KeywordStruct,
+    KeywordEnum,
+    KeywordImpl,
+    KeywordMatch,
+    Bool,
+    Str,
 }
+
 
 @derive(Eq, Show)
 pub struct Token {
@@ -78,8 +89,37 @@ pub fn tokenize(src: str) -> Vec<Token> {
                 else if text == "pub" { TokenKind.KeywordPub }
                 else if text == "let" { TokenKind.KeywordLet }
                 else if text == "return" { TokenKind.KeywordReturn }
+                else if text == "if" { TokenKind.KeywordIf }
+                else if text == "else" { TokenKind.KeywordElse }
+                else if text == "while" { TokenKind.KeywordWhile }
+                else if text == "for" { TokenKind.KeywordFor }
+                else if text == "struct" { TokenKind.KeywordStruct }
+                else if text == "enum" { TokenKind.KeywordEnum }
+                else if text == "impl" { TokenKind.KeywordImpl }
+                else if text == "match" { TokenKind.KeywordMatch }
+                else if text == "true" || text == "false" { TokenKind.Bool }
                 else { TokenKind.Ident }
             tokens.push(Token { kind, text, line, col })
+            col = col + (i - start)
+            continue
+        }
+        if b == '"' {
+            let start: u64 = i
+            i = i + 1u64
+            while i < n && src.byte(i) != '"' { i = i + 1u64 }
+            if i < n { i = i + 1u64 }
+            let text: str = (src[start..i]).clone()
+            tokens.push(Token { kind: TokenKind.Str, text, line, col })
+            col = col + (i - start)
+            continue
+        }
+        if b == '"' {
+            let start: u64 = i
+            i = i + 1u64
+            while i < n && src.byte(i) != '"' { i = i + 1u64 }
+            if i < n { i = i + 1u64 }
+            let text: str = (src[start..i]).clone()
+            tokens.push(Token { kind: TokenKind.Str, text, line, col })
             col = col + (i - start)
             continue
         }
