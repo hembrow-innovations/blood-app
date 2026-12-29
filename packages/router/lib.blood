@@ -185,3 +185,11 @@ pub fn forbidden_path() -> str {
 test "router forbidden path" {
     assert forbidden_path() == "/403"
 }
+
+pub fn unauthorized_path() -> str {
+    "/401"
+}
+
+test "router unauthorized path" {
+    assert unauthorized_path() == "/401"
+}
