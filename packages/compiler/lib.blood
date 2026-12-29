@@ -271,6 +271,54 @@ pub fn parse_factor(src: str, pos: u64) -> (str, u64) {
         let num: str = src[start..p].clone()
         return (num, p)
     }
+    // closure expression { params => body } or { => body }
+    if b == '{' {
+        let pp: u64 = p + 1u64
+        skip_ws(src, mut pp)
+        // params until =>
+        let params: str = ""
+        if pp < n && src.byte(pp) != '=' {
+            // read param list (identifiers separated by comma) until =>
+            let param_parts: Vec<str> = Vec.new()
+            while pp < n {
+                skip_ws(src, mut pp)
+                if pp + 2u64 <= n && src[pp..pp+2u64].clone() == "=>" { break }
+                if pp >= n { break }
+                let c: u8 = src.byte(pp)
+                if c == ',' { pp = pp + 1u64; continue }
+                if (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || c == '_' {
+                    let start: u64 = pp
+                    while pp < n {
+                        let cc: u8 = src.byte(pp)
+                        if (cc >= 'a' && cc <= 'z') || (cc >= 'A' && cc <= 'Z') || (cc >= '0' && cc <= '9') || cc == '_' { pp = pp + 1u64 }
+                        else { break }
+                    }
+                    param_parts.push(src[start..pp].clone())
+                } else {
+                    pp = pp + 1u64
+                }
+            }
+            let pi: u64 = 0u64
+            while pi < param_parts.len() {
+                if pi == 0u64 { params = param_parts[pi].clone() }
+                else { params = "${params}, ${param_parts[pi]}" }
+                pi = pi + 1u64
+            }
+            // skip =>
+            if pp + 2u64 <= n && src[pp..pp+2u64].clone() == "=>" { pp = pp + 2u64 }
+            skip_ws(src, mut pp)
+            let (body, pbody) = parse_expr(src, pp)
+            pp = pbody
+            skip_ws(src, mut pp)
+            if pp < n && src.byte(pp) == '}' { pp = pp + 1u64 }
+            if params.len() == 0u64 {
+                return ("() => ${body}", pp)
+            }
+            return ("(${params}) => ${body}", pp)
+        }
+        // not a closure; fallback: skip brace
+        return ("0", p + 1u64)
+    }
     // if expression
     if b == 'i' && p + 2u64 < n && src[p..p+2u64].clone() == "if" {
         // parse if cond { then } else { else }
@@ -540,4 +588,9 @@ test "compile function multi" {
     let js: str = compile_function(src)
     assert js.contains("function f")
     assert js.contains("let y")
+}
+
+test "compile expr closure" {
+    let js: str = compile_expr("{ x => x + 1 }")
+    assert js == "(x) => (x + 1)"
 }
