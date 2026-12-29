@@ -1,9 +1,19 @@
 namespace client_runtime
 
-pub fn greet() -> str {
-    "hello from client_runtime\n"
+pub struct DomNode {
+    pub tag: str,
+    pub text: str,
 }
 
-test "greets" {
-    assert greet() == "hello from client_runtime\n"
+pub fn element(move tag: str) -> DomNode {
+    DomNode { tag, text: "" }
+}
+
+pub fn text_node(move text: str) -> DomNode {
+    DomNode { tag: "", text }
+}
+
+test "client runtime node" {
+    let n: DomNode = element("div")
+    assert n.tag == "div"
 }
