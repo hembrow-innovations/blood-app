@@ -91,3 +91,11 @@ test "server middleware chain" {
     // just empty
     assert middleware_chain(v) == ""
 }
+
+pub fn graceful_shutdown(enabled: bool) -> str {
+    if enabled { "drain" } else { "immediate" }
+}
+
+test "server graceful shutdown" {
+    assert graceful_shutdown(true) == "drain"
+}
