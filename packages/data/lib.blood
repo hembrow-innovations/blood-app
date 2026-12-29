@@ -57,3 +57,17 @@ pub fn call_url(move base: str, move name: str) -> str {
 test "data call url" {
     assert call_url("http://localhost:3000", "greet") == "http://localhost:3000/_fn/greet"
 }
+
+pub struct FormAction {
+    pub endpoint: str,
+    pub method: str,
+}
+
+pub fn form_action(move endpoint: str, move method: str) -> FormAction {
+    FormAction { endpoint, method }
+}
+
+test "data form action" {
+    let f: FormAction = form_action("/submit", "POST")
+    assert f.method == "POST"
+}
