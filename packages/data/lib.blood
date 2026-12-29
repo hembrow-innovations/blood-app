@@ -262,3 +262,11 @@ test "data server registry" {
     assert registry_has(r, "greet")
     assert !registry_has(r, "missing")
 }
+
+pub fn rpc_client(move fn_name: str, move args: str) -> str {
+    "fetch('/_rpc/${fn_name}', { method: 'POST', body: JSON.stringify(${args}) })"
+}
+
+test "data rpc client" {
+    assert rpc_client("greet", "{ name: 'x' }").contains("fetch")
+}
