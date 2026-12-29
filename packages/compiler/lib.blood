@@ -26,6 +26,8 @@ pub enum TokenKind {
     KeywordPub,
     KeywordLet,
     KeywordMove,
+    KeywordMut,
+    Eq,
     KeywordReturn,
     KeywordIf,
     KeywordElse,
@@ -99,6 +101,7 @@ pub fn tokenize(src: str) -> Vec<Token> {
                 else if text == "pub" { TokenKind.KeywordPub }
                 else if text == "let" { TokenKind.KeywordLet }
                 else if text == "move" { TokenKind.KeywordMove }
+                else if text == "mut" { TokenKind.KeywordMut }
                 else if text == "return" { TokenKind.KeywordReturn }
                 else if text == "if" { TokenKind.KeywordIf }
                 else if text == "else" { TokenKind.KeywordElse }
@@ -153,13 +156,14 @@ pub fn tokenize(src: str) -> Vec<Token> {
             else if b == '*' { TokenKind.Star }
             else if b == '/' { TokenKind.Slash }
             else if b == ',' { TokenKind.Comma }
+            else if b == '=' { TokenKind.Eq }
             else if b == ':' { TokenKind.Colon }
             else if b == '.' { TokenKind.Dot }
             else if b == '<' { TokenKind.Lt }
             else if b == '>' { TokenKind.Gt }
             else if b == ';' { TokenKind.Semicolon }
             else { TokenKind.Ident }
-        let is_single: bool = kind == TokenKind.Minus || kind == TokenKind.Star || kind == TokenKind.Slash || kind == TokenKind.Plus || kind == TokenKind.LParen || kind == TokenKind.RParen || kind == TokenKind.LBrace || kind == TokenKind.RBrace || kind == TokenKind.Comma || kind == TokenKind.Semicolon || kind == TokenKind.Colon || kind == TokenKind.Dot || kind == TokenKind.Lt || kind == TokenKind.Gt
+        let is_single: bool = kind == TokenKind.Minus || kind == TokenKind.Star || kind == TokenKind.Slash || kind == TokenKind.Plus || kind == TokenKind.LParen || kind == TokenKind.RParen || kind == TokenKind.LBrace || kind == TokenKind.RBrace || kind == TokenKind.Comma || kind == TokenKind.Semicolon || kind == TokenKind.Colon || kind == TokenKind.Dot || kind == TokenKind.Lt || kind == TokenKind.Gt || kind == TokenKind.Eq
         if is_single {
             tokens.push(Token { kind, text: ch, line, col })
             i = i + 1u64
@@ -210,6 +214,33 @@ pub fn compile_expr(src: str) -> str {
 }
 
 pub fn parse_expr(src: str, pos: u64) -> (str, u64) {
+    let (lhs, p) = parse_additive(src, pos)
+    skip_ws(src, mut p)
+    let n: u64 = src.len()
+    let op: str = ""
+    if p + 2u64 <= n {
+        let two: str = src[p..p+2u64].clone()
+        if two == "<=" || two == ">=" || two == "==" || two == "!=" {
+            op = two
+            p = p + 2u64
+        }
+    }
+    if op.len() == 0u64 && p < n {
+        let b: u8 = src.byte(p)
+        if b == '<' || b == '>' {
+            op = src[p..p+1u64].clone()
+            p = p + 1u64
+        }
+    }
+    if op.len() > 0u64 {
+        skip_ws(src, mut p)
+        let (rhs, np) = parse_additive(src, p)
+        return ("(${lhs} ${op} ${rhs})", np)
+    }
+    (lhs, p)
+}
+
+pub fn parse_additive(src: str, pos: u64) -> (str, u64) {
     let (lhs, p) = parse_term(src, pos)
     skip_ws(src, mut p)
     let n: u64 = src.len()
@@ -404,13 +435,22 @@ pub fn parse_factor(src: str, pos: u64) -> (str, u64) {
         let (end_expr, p2) = parse_expr(src, pp)
         pp = p2
         skip_ws(src, mut pp)
-        if pp < n && src.byte(pp) == '{' { pp = pp + 1u64 }
-        let (body, p3) = parse_expr(src, pp)
-        pp = p3
-        skip_ws(src, mut pp)
-        if pp < n && src.byte(pp) == '}' { pp = pp + 1u64 }
+        let body_js: str = "0"
+        if pp < n && src.byte(pp) == '{' {
+            pp = pp + 1u64
+            let depth: u64 = 1u64
+            let body_start: u64 = pp
+            while pp < n && depth > 0u64 {
+                if src.byte(pp) == '{' { depth = depth + 1u64 }
+                else if src.byte(pp) == '}' { depth = depth - 1u64; if depth == 0u64 { break } }
+                pp = pp + 1u64
+            }
+            let body_src: str = src[body_start..pp].clone()
+            body_js = compile_block_src(body_src)
+            if pp < n && src.byte(pp) == '}' { pp = pp + 1u64 }
+        }
         let cond: str = if inclusive { "${vname} <= ${end_expr}" } else { "${vname} < ${end_expr}" }
-        return ("for (let ${vname} = ${start_expr}; ${cond}; ${vname}++) { ${body}; }", pp)
+        return ("for (let ${vname} = ${start_expr}; ${cond}; ${vname}++) { ${body_js} }", pp)
     }
     // while loop
     if b == 'w' && p + 5u64 < n && src[p..p+5u64].clone() == "while" {
@@ -419,12 +459,21 @@ pub fn parse_factor(src: str, pos: u64) -> (str, u64) {
         let (cond, p1) = parse_expr(src, pp)
         pp = p1
         skip_ws(src, mut pp)
-        if pp < n && src.byte(pp) == '{' { pp = pp + 1u64 }
-        let (body, p2) = parse_expr(src, pp)
-        pp = p2
-        skip_ws(src, mut pp)
-        if pp < n && src.byte(pp) == '}' { pp = pp + 1u64 }
-        return ("while (${cond}) { ${body}; }", pp)
+        let body_js: str = "0"
+        if pp < n && src.byte(pp) == '{' {
+            pp = pp + 1u64
+            let depth: u64 = 1u64
+            let body_start: u64 = pp
+            while pp < n && depth > 0u64 {
+                if src.byte(pp) == '{' { depth = depth + 1u64 }
+                else if src.byte(pp) == '}' { depth = depth - 1u64; if depth == 0u64 { break } }
+                pp = pp + 1u64
+            }
+            let body_src: str = src[body_start..pp].clone()
+            body_js = compile_block_src(body_src)
+            if pp < n && src.byte(pp) == '}' { pp = pp + 1u64 }
+        }
+        return ("while (${cond}) { ${body_js} }", pp)
     }
     // await expression
     if b == 'a' && p + 5u64 < n && src[p..p+5u64].clone() == "await" {
@@ -443,25 +492,41 @@ pub fn parse_factor(src: str, pos: u64) -> (str, u64) {
         pp = p1
         skip_ws(src, mut pp)
         // expect {
-        if pp < n && src.byte(pp) == '{' { pp = pp + 1u64 }
-        let (then_expr, p2) = parse_expr(src, pp)
-        pp = p2
-        skip_ws(src, mut pp)
-        if pp < n && src.byte(pp) == '}' { pp = pp + 1u64 }
+        let then_js: str = "null"
+        if pp < n && src.byte(pp) == '{' {
+            pp = pp + 1u64
+            let depth: u64 = 1u64
+            let body_start: u64 = pp
+            while pp < n && depth > 0u64 {
+                if src.byte(pp) == '{' { depth = depth + 1u64 }
+                else if src.byte(pp) == '}' { depth = depth - 1u64; if depth == 0u64 { break } }
+                pp = pp + 1u64
+            }
+            let body_src: str = src[body_start..pp].clone()
+            then_js = compile_block_src(body_src)
+            if pp < n && src.byte(pp) == '}' { pp = pp + 1u64 }
+        }
         skip_ws(src, mut pp)
         // else
         let else_expr: str = "null"
         if pp + 4u64 <= n && src[pp..pp+4u64].clone() == "else" {
             pp = pp + 4u64
             skip_ws(src, mut pp)
-            if pp < n && src.byte(pp) == '{' { pp = pp + 1u64 }
-            let (e, pe) = parse_expr(src, pp)
-            else_expr = e
-            pp = pe
-            skip_ws(src, mut pp)
-            if pp < n && src.byte(pp) == '}' { pp = pp + 1u64 }
+            if pp < n && src.byte(pp) == '{' {
+                pp = pp + 1u64
+                let depth: u64 = 1u64
+                let body_start: u64 = pp
+                while pp < n && depth > 0u64 {
+                    if src.byte(pp) == '{' { depth = depth + 1u64 }
+                    else if src.byte(pp) == '}' { depth = depth - 1u64; if depth == 0u64 { break } }
+                    pp = pp + 1u64
+                }
+                let body_src: str = src[body_start..pp].clone()
+                else_expr = compile_block_src(body_src)
+                if pp < n && src.byte(pp) == '}' { pp = pp + 1u64 }
+            }
         }
-        return ("(${cond} ? ${then_expr} : ${else_expr})", pp)
+        return ("(${cond} ? ${then_js} : ${else_expr})", pp)
     }
     // identifier
     if (b >= 'a' && b <= 'z') || (b >= 'A' && b <= 'Z') || b == '_' {
@@ -495,6 +560,37 @@ pub fn parse_factor(src: str, pos: u64) -> (str, u64) {
             }
             if p < n && src.byte(p) == ')' { p = p + 1u64 }
             return ("${name}(${args})", p)
+        }
+        skip_ws(src, mut p)
+        let is_struct_literal: bool = p < n && src.byte(p) == '{' && name.len() > 0u64 && name.byte(0) >= 'A' && name.byte(0) <= 'Z'
+        if is_struct_literal {
+            p = p + 1u64
+            skip_ws(src, mut p)
+            let fields: str = ""
+            let first_field: bool = true
+            while p < n && src.byte(p) != '}' {
+                skip_ws(src, mut p)
+                if p >= n || src.byte(p) == '}' { break }
+                let fstart: u64 = p
+                while p < n {
+                    let fc: u8 = src.byte(p)
+                    if (fc >= 'a' && fc <= 'z') || (fc >= 'A' && fc <= 'Z') || (fc >= '0' && fc <= '9') || fc == '_' { p = p + 1u64 }
+                    else { break }
+                }
+                let fname: str = src[fstart..p].clone()
+                skip_ws(src, mut p)
+                if p < n && src.byte(p) == ':' { p = p + 1u64 }
+                skip_ws(src, mut p)
+                let (fexpr, fp) = parse_expr(src, p)
+                p = fp
+                if first_field { fields = "${fname}: ${fexpr}"; first_field = false }
+                else { fields = "${fields}, ${fname}: ${fexpr}" }
+                skip_ws(src, mut p)
+                if p < n && src.byte(p) == ',' { p = p + 1u64 }
+                skip_ws(src, mut p)
+            }
+            if p < n && src.byte(p) == '}' { p = p + 1u64 }
+            return ("new ${name}({ ${fields} })", p)
         }
         return (name, p)
     }
@@ -571,6 +667,7 @@ pub fn compile_tokens(toks: Vec<Token>) -> str {
         if toks[pos].kind == TokenKind.Semicolon { pos = pos + 1u64; continue }
         if toks[pos].kind == TokenKind.KeywordLet {
             pos = pos + 1u64
+            if pos < n && toks[pos].kind == TokenKind.KeywordMut { pos = pos + 1u64 }
             let vname: str = if pos < n { toks[pos].text.clone() } else { "x".clone() }
             pos = pos + 1u64
             // skip colon type
@@ -613,6 +710,25 @@ pub fn compile_tokens(toks: Vec<Token>) -> str {
                 else_js = " else {\n${eb_js}\n  }"
             }
             out = "${out}  if (${cond_js}) {\n${body_js}\n  }${else_js}\n"
+        } else if toks[pos].kind == TokenKind.KeywordWhile {
+            pos = pos + 1u64
+            let (cond_toks, np1) = collect_until_brace(toks, pos, n)
+            pos = np1
+            let cond_src: str = join_tokens(cond_toks)
+            let cond_js: str = compile_expr(cond_src)
+            if pos < n && toks[pos].kind == TokenKind.LBrace { pos = pos + 1u64 }
+            let (body_toks, np2) = collect_block(toks, pos, n)
+            pos = np2
+            let body_js: str = compile_tokens(body_toks)
+            out = "${out}  while (${cond_js}) {\n${body_js}\n  }\n"
+        } else if pos + 1u64 < n && toks[pos].kind == TokenKind.Ident && toks[pos+1u64].text == "=" {
+            let vname: str = toks[pos].text.clone()
+            pos = pos + 2u64
+            let (expr_toks, np) = collect_until(toks, pos, n)
+            pos = np
+            let src_expr: str = join_tokens(expr_toks)
+            let js_expr: str = compile_expr(src_expr)
+            out = "${out}  ${vname} = ${js_expr};\n"
         } else {
             let (expr_toks, np) = collect_until(toks, pos, n)
             pos = np
@@ -628,6 +744,11 @@ pub fn compile_tokens(toks: Vec<Token>) -> str {
         }
     }
     out
+}
+
+pub fn compile_block_src(src: str) -> str {
+    let toks: Vec<Token> = tokenize(src)
+    compile_tokens(toks)
 }
 
 pub fn collect_until(toks: Vec<Token>, start: u64, n: u64) -> (Vec<Token>, u64) {
@@ -918,16 +1039,13 @@ pub fn compile_module(src: str) -> str {
                 fi = fi + 1u64
             }
             // emit class
-            let ctor_params: str = ""
             let ctor_assign: str = ""
             let fi2: u64 = 0u64
             while fi2 < field_names.len() {
-                if fi2 > 0u64 { ctor_params = "${ctor_params}, " }
-                ctor_params = "${ctor_params}${field_names[fi2]}"
-                ctor_assign = "${ctor_assign}    this.${field_names[fi2]} = ${field_names[fi2]};\n"
+                ctor_assign = "${ctor_assign}    this.${field_names[fi2]} = __init ? __init.${field_names[fi2]} : args[${fi2}];\n"
                 fi2 = fi2 + 1u64
             }
-            out = "${out}class ${sname} {\n  constructor(${ctor_params}) {\n${ctor_assign}  }\n}\n"
+            out = "${out}class ${sname} {\n  constructor(...args) {\n    const __init = args.length === 1 && args[0] !== null && typeof args[0] === 'object' && !Array.isArray(args[0]) ? args[0] : null;\n${ctor_assign}  }\n}\n"
             out = "${out}export { ${sname} };\n"
         } else if toks[pos].kind == TokenKind.KeywordEnum {
             pos = pos + 1u64
