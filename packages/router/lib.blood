@@ -140,3 +140,16 @@ pub fn localized_path(move locale: str, move path: str) -> str {
 test "router localized path" {
     assert localized_path("en", "/about") == "/en/about"
 }
+
+pub fn trailing_slash(move path: str, enabled: bool) -> str {
+    if enabled {
+        if path.ends_with("/") { path.clone() } else { "${path}/" }
+    } else {
+        if path.ends_with("/") && path.len() > 1u64 { path[0..path.len()-1u64].clone() } else { path.clone() }
+    }
+}
+
+test "router trailing slash" {
+    assert trailing_slash("/a", true) == "/a/"
+    assert trailing_slash("/a/", false) == "/a"
+}
