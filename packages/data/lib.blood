@@ -27,3 +27,25 @@ pub fn endpoint_for(move name: str) -> str {
 test "data endpoint" {
     assert endpoint_for("greet") == "/_fn/greet"
 }
+
+pub struct Cache {
+    pub store: Map<str, str>,
+}
+
+pub fn cache_new() -> Cache {
+    Cache { store: Map.new() }
+}
+
+pub fn cache_get(c: Cache, move key: str) -> Option<str> {
+    c.store.lookup(key)
+}
+
+pub fn cache_set(mut c: Cache, move key: str, move value: str) {
+    c.store.insert(key, value)
+}
+
+test "data cache" {
+    let c: Cache = cache_new()
+    cache_set(mut c, "a", "1")
+    assert cache_get(c, "a") == .Some("1")
+}
