@@ -826,7 +826,52 @@ pub fn compile_module(src: str) -> str {
         let is_pub: bool = if pos < n && toks[pos].kind == TokenKind.KeywordPub { true } else { false }
         if is_pub { pos = pos + 1u64 }
         if pos >= n { break }
-        if toks[pos].kind == TokenKind.KeywordType {
+        if toks[pos].kind == TokenKind.KeywordImpl {
+            pos = pos + 1u64
+            // skip until {
+            while pos < n && toks[pos].kind != TokenKind.LBrace { pos = pos + 1u64 }
+            if pos < n { pos = pos + 1u64 }
+            let depth: u64 = 1u64
+            let impl_tokens: Vec<Token> = Vec.new()
+            while pos < n && depth > 0u64 {
+                if toks[pos].kind == TokenKind.LBrace { depth = depth + 1u64 }
+                if toks[pos].kind == TokenKind.RBrace { depth = depth - 1u64; if depth == 0u64 { pos = pos + 1u64; break } }
+                impl_tokens.push(toks[pos].clone())
+                pos = pos + 1u64
+            }
+            // compile each function in impl block by reconstructing source
+            let ii: u64 = 0u64
+            while ii < impl_tokens.len() {
+                if impl_tokens[ii].kind == TokenKind.KeywordFn || impl_tokens[ii].kind == TokenKind.KeywordAsync {
+                    // collect function
+                    let depth2: u64 = 0u64
+                    let started: bool = false
+                    let fn_toks: Vec<Token> = Vec.new()
+                    while ii < impl_tokens.len() {
+                        if !started && impl_tokens[ii].kind == TokenKind.LBrace { started = true; depth2 = 1u64; fn_toks.push(impl_tokens[ii].clone()); ii = ii + 1u64; continue }
+                        if started {
+                            if impl_tokens[ii].kind == TokenKind.LBrace { depth2 = depth2 + 1u64 }
+                            if impl_tokens[ii].kind == TokenKind.RBrace { depth2 = depth2 - 1u64; fn_toks.push(impl_tokens[ii].clone()); ii = ii + 1u64; if depth2 == 0u64 { break }; continue }
+                            fn_toks.push(impl_tokens[ii].clone())
+                        } else {
+                            fn_toks.push(impl_tokens[ii].clone())
+                        }
+                        ii = ii + 1u64
+                    }
+                    let src_fn: str = ""
+                    let fi: u64 = 0u64
+                    while fi < fn_toks.len() {
+                        if fi == 0u64 { src_fn = fn_toks[fi].text.clone() }
+                        else { src_fn = "${src_fn} ${fn_toks[fi].text}" }
+                        fi = fi + 1u64
+                    }
+                    let js_fn: str = compile_function(src_fn)
+                    out = "${out}${js_fn}\n"
+                } else {
+                    ii = ii + 1u64
+                }
+            }
+        } else if toks[pos].kind == TokenKind.KeywordType {
             pos = pos + 1u64
             let tname: str = if pos < n { toks[pos].text.clone() } else { "T" }
             pos = pos + 1u64
@@ -1068,4 +1113,10 @@ test "compile module closures" {
     let src: str = "pub fn apply(f: i64, x: i64) -> i64 { f }\npub fn main() -> i64 { let g = { y => y + 1 }; g(5) }"
     let js: str = compile_module(src)
     assert js.contains("=>")
+}
+
+test "compile module impl" {
+    let src: str = "impl Point { pub fn get_x(self: Point) -> i64 { self.x } }"
+    let js: str = compile_module(src)
+    assert js.contains("function get_x")
 }
