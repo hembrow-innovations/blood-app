@@ -132,3 +132,11 @@ test "router conflict" {
     assert routes_conflict("/a", "/a")
     assert !routes_conflict("/a", "/b")
 }
+
+pub fn localized_path(move locale: str, move path: str) -> str {
+    "/${locale}${path}"
+}
+
+test "router localized path" {
+    assert localized_path("en", "/about") == "/en/about"
+}
