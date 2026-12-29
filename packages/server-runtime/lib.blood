@@ -99,3 +99,11 @@ pub fn graceful_shutdown(enabled: bool) -> str {
 test "server graceful shutdown" {
     assert graceful_shutdown(true) == "drain"
 }
+
+pub fn compression_enabled(flag: bool) -> bool {
+    flag
+}
+
+test "server compression" {
+    assert compression_enabled(true)
+}
