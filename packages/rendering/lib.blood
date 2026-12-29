@@ -55,3 +55,11 @@ test "rendering chunk" {
     assert c.len() == 2u64
     assert c[0] == "ab"
 }
+
+pub fn hydration_marker(move id: str) -> str {
+    "<!--bw:${id}-->"
+}
+
+test "rendering hydration marker" {
+    assert hydration_marker("root") == "<!--bw:root-->"
+}
