@@ -1181,8 +1181,10 @@ pub struct SemanticResult {
 pub fn analyze(src: str) -> SemanticResult {
     let r1: SemanticResult = resolve_names(src)
     let r2: SemanticResult = check_types(src)
-    let ok: bool = r1.ok && r2.ok
-    SemanticResult { ok, errors: r1.errors + r2.errors }
+    let r3: SemanticResult = check_generics(src)
+    let r4: SemanticResult = check_ownership(src)
+    let ok: bool = r1.ok && r2.ok && r3.ok && r4.ok
+    SemanticResult { ok, errors: r1.errors + r2.errors + r3.errors + r4.errors }
 }
 
 test "compiler analyze ok" {
