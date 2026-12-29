@@ -120,3 +120,11 @@ pub fn json_ld(move json: str) -> str {
 test "rendering json ld" {
     assert json_ld("{}").contains("ld+json")
 }
+
+pub fn canonical(move url: str) -> str {
+    "<link rel=\"canonical\" href=\"${url}\">"
+}
+
+test "rendering canonical" {
+    assert canonical("https://x.com/").contains("canonical")
+}
