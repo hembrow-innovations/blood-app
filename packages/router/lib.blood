@@ -193,3 +193,11 @@ pub fn unauthorized_path() -> str {
 test "router unauthorized path" {
     assert unauthorized_path() == "/401"
 }
+
+pub fn route_group(move name: str) -> str {
+    "(${name})"
+}
+
+test "router route group" {
+    assert route_group("marketing") == "(marketing)"
+}
