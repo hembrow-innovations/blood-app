@@ -1173,19 +1173,10 @@ pub struct SemanticResult {
 }
 
 pub fn analyze(src: str) -> SemanticResult {
-    let toks: Vec<Token> = tokenize(src)
-    // count function definitions
-    let fn_count: u64 = 0u64
-    let i: u64 = 0u64
-    while i < toks.len() {
-        if toks[i].kind == TokenKind.KeywordFn {
-            fn_count = fn_count + 1u64
-        }
-        i = i + 1u64
-    }
-    // basic: ok if at least one function defined
-    let ok: bool = fn_count > 0u64
-    SemanticResult { ok, errors: if ok { 0u64 } else { 1u64 } }
+    let r1: SemanticResult = resolve_names(src)
+    let r2: SemanticResult = check_types(src)
+    let ok: bool = r1.ok && r2.ok
+    SemanticResult { ok, errors: r1.errors + r2.errors }
 }
 
 test "compiler analyze ok" {
