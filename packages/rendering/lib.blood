@@ -88,3 +88,11 @@ pub fn csp_nonce(move nonce: str) -> str {
 test "rendering csp nonce" {
     assert csp_nonce("abc") == "nonce-abc"
 }
+
+pub fn open_graph(move title: str, move description: str, move image: str) -> str {
+    "<meta property=\"og:title\" content=\"${title}\"><meta property=\"og:description\" content=\"${description}\"><meta property=\"og:image\" content=\"${image}\">"
+}
+
+test "rendering open graph" {
+    assert open_graph("T", "D", "img.png").contains("og:title")
+}
