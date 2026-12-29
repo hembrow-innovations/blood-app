@@ -128,3 +128,11 @@ pub fn canonical(move url: str) -> str {
 test "rendering canonical" {
     assert canonical("https://x.com/").contains("canonical")
 }
+
+pub fn viewport() -> str {
+    "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">"
+}
+
+test "rendering viewport" {
+    assert viewport().contains("viewport")
+}
