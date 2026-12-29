@@ -1089,9 +1089,18 @@ pub fn module_source_map(src: str) -> str {
     let n: u64 = lines.len()
     let mappings: str = ""
     let i: u64 = 0u64
+    let src_line: i64 = 0
     while i < n {
         if i > 0u64 { mappings = "${mappings};" }
-        mappings = "${mappings}AAAA"
+        let col_delta: i64 = 0
+        let src_idx: i64 = 0
+        let line_delta: i64 = if i == 0u64 { 0 } else { 1 }
+        let src_col: i64 = 0
+        let m1: str = vlq_encode(col_delta)
+        let m2: str = vlq_encode(src_idx)
+        let m3: str = vlq_encode(line_delta)
+        let m4: str = vlq_encode(src_col)
+        mappings = "${mappings}${m1}${m2}${m3}${m4}"
         i = i + 1u64
     }
     source_map_v3("out.js", "in.blood", mappings)
