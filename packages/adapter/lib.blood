@@ -25,3 +25,11 @@ pub fn container_dockerfile() -> str {
 test "adapter dockerfile" {
     assert container_dockerfile().contains("FROM scratch")
 }
+
+pub fn static_export_enabled(flag: bool) -> bool {
+    flag
+}
+
+test "adapter static export" {
+    assert static_export_enabled(true)
+}
