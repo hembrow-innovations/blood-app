@@ -115,3 +115,16 @@ test "component effect" {
     let e: Effect = use_effect("log")
     assert e.callback_name == "log"
 }
+
+pub struct Context<T> {
+    pub value: T,
+}
+
+pub fn create_context_int(value: i64) -> Context<i64> {
+    Context { value }
+}
+
+test "component context" {
+    let c: Context<i64> = create_context_int(42)
+    assert c.value == 42
+}
