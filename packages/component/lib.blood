@@ -304,12 +304,30 @@ pub fn reconcile(a: VNode, b: VNode) -> Vec<str> {
         (VNode.Text { value: va }, VNode.Text { value: vb }) => {
             if va != vb { patches.push("TEXT:${vb}") }
         },
-        (VNode.Element { tag: ta, .. }, VNode.Element { tag: tb, .. }) => {
+        (VNode.Element { tag: ta, children: ca, .. }, VNode.Element { tag: tb, children: cb, .. }) => {
             if ta != tb {
                 patches.push("REPLACE:${tb}")
             } else {
-                // children diff by index (simplified)
                 patches.push("UPDATE:${tb}")
+                let max: u64 = if ca.len() > cb.len() { ca.len() } else { cb.len() }
+                let i: u64 = 0u64
+                // loop manually
+                let ii: u64 = 0u64
+                while ii < max {
+                    if ii < ca.len() && ii < cb.len() {
+                        let sub: Vec<str> = reconcile(ca[ii].clone(), cb[ii].clone())
+                        let j: u64 = 0u64
+                        while j < sub.len() {
+                            patches.push(sub[j].clone())
+                            j = j + 1u64
+                        }
+                    } else if ii >= ca.len() {
+                        patches.push("APPEND")
+                    } else {
+                        patches.push("REMOVE")
+                    }
+                    ii = ii + 1u64
+                }
             }
         },
         _ => {
