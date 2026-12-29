@@ -236,3 +236,11 @@ test "router optional catch all" {
     let s: Vec<str> = Vec.new()
     assert optional_catch_all(s) == ""
 }
+
+pub fn route_handler(move path: str, move method: str) -> str {
+    "${method} ${path}"
+}
+
+test "router route handler" {
+    assert route_handler("/api", "GET") == "GET /api"
+}
