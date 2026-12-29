@@ -64,3 +64,12 @@ pub fn public_env_name(move name: str) -> str {
 test "config public env name" {
     assert public_env_name("API_URL") == "BLOOD_PUBLIC_API_URL"
 }
+
+pub fn valid_port(port: u16) -> bool {
+    port > 0u16
+}
+
+test "config valid port" {
+    assert valid_port(3000u16)
+    assert !valid_port(0u16)
+}
