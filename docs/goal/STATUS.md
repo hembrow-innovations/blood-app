@@ -4,9 +4,8 @@
 Phase 2/3 — Compiler semantics and component foundations (in progress)
 
 ## Evidence
-- Compiler: tokenizer, expressions (arith, strings, if, closures, arrays, match, calls), multi-statement functions, tests
+- Compiler: tokenizer, expressions (arith, strings, if, for, closures, arrays, match, calls), multi-statement functions, tests
 - 16 packages with real implementations/tests
-- Server/dev servers runnable
 - All checks/tests pass
 
 ## Next actions
