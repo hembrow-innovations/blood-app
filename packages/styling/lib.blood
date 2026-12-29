@@ -31,3 +31,11 @@ pub fn responsive_srcset(move src: str, move widths: str) -> str {
 test "styling srcset" {
     assert responsive_srcset("img.png", "320w").contains("320w")
 }
+
+pub fn inline_svg(move svg: str) -> str {
+    svg
+}
+
+test "styling inline svg" {
+    assert inline_svg("<svg></svg>") == "<svg></svg>"
+}
