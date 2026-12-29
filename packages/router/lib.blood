@@ -169,3 +169,11 @@ pub fn redirect_location(move path: str) -> str {
 test "router redirect" {
     assert redirect_location("/new") == "/new"
 }
+
+pub fn not_found_path() -> str {
+    "/404"
+}
+
+test "router not found path" {
+    assert not_found_path() == "/404"
+}
