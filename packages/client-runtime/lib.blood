@@ -1,19 +1,33 @@
 namespace client_runtime
 
-pub struct DomNode {
-    pub tag: str,
-    pub text: str,
+pub enum Event {
+    Click,
+    Input,
 }
 
-pub fn element(move tag: str) -> DomNode {
-    DomNode { tag, text: "" }
+pub struct Handler {
+    pub event: Event,
+    pub callback_name: str,
 }
 
-pub fn text_node(move text: str) -> DomNode {
-    DomNode { tag: "", text }
+pub fn on_click(move callback_name: str) -> Handler {
+    Handler { event: Event.Click, callback_name }
 }
 
-test "client runtime node" {
-    let n: DomNode = element("div")
-    assert n.tag == "div"
+pub struct MountPoint {
+    pub selector: str,
+}
+
+pub fn mount(move selector: str) -> MountPoint {
+    MountPoint { selector }
+}
+
+test "client runtime handler" {
+    let h: Handler = on_click("inc")
+    assert h.callback_name == "inc"
+}
+
+test "client runtime mount" {
+    let m: MountPoint = mount("#app")
+    assert m.selector == "#app"
 }
