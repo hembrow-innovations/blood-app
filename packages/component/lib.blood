@@ -193,3 +193,16 @@ test "component deferred" {
     let d: Deferred<i64> = use_deferred_int(5)
     assert d.value == 5
 }
+
+pub struct Suspense {
+    pub fallback: str,
+}
+
+pub fn suspense(move fallback: str) -> Suspense {
+    Suspense { fallback }
+}
+
+test "component suspense" {
+    let s: Suspense = suspense("loading")
+    assert s.fallback == "loading"
+}
