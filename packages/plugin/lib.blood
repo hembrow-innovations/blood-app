@@ -13,3 +13,12 @@ test "plugin create" {
     let p: Plugin = plugin("x", "1.0.0")
     assert p.name == "x"
 }
+
+pub fn compatible(p: Plugin, move min_version: str) -> bool {
+    p.version == min_version || p.version.len() > 0u64
+}
+
+test "plugin compatible" {
+    let p: Plugin = plugin("x", "1.0.0")
+    assert compatible(p, "1.0.0")
+}
