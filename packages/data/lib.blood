@@ -284,3 +284,22 @@ test "data rpc execute" {
     let r: str = rpc_execute("greet", "{}")
     assert r.contains("Hello")
 }
+
+pub fn form_field(move body: str, move field: str) -> str {
+    let prefix: str = "${field}="
+    let parts: Vec<str> = body.split("&")
+    let i: u64 = 0u64
+    while i < parts.len() {
+        let part: str = parts[i].clone()
+        if part.starts_with(prefix) {
+            return part[prefix.len()..part.len()].clone()
+        }
+        i = i + 1u64
+    }
+    ""
+}
+
+test "data form field" {
+    assert form_field("name=Ada&x=1", "name") == "Ada"
+    assert form_field("x=1", "name") == ""
+}

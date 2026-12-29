@@ -17,7 +17,7 @@ curl -sf http://127.0.0.1:3000/api/cache/foo | grep -qx "computed:value-foo"
 curl -sf http://127.0.0.1:3000/api/cache/foo | grep -qx "cached:value-foo"
 curl -sf http://127.0.0.1:3000/api/invalidate/foo | grep -qx "invalidated:foo"
 curl -sf http://127.0.0.1:3000/api/loader/42 | grep -q "loaded"
-curl -sf -X POST http://127.0.0.1:3000/api/action/greet | grep -qx "action:ok"
+curl -sf -X POST -d 'name=Ada' http://127.0.0.1:3000/api/action/greet | grep -qx 'action:Hello, Ada'
 curl -sf http://127.0.0.1:3000/api/mutation/bar | grep -qx "mutation:bar"
 curl -sf http://127.0.0.1:3000/api/hello | grep -qx "Hello, world"
 echo "Running browser..."
@@ -31,4 +31,6 @@ echo "$DOM3" | grep -q "Resolved B"
 echo "$DOM3" | grep -q "RECOVERY:ok"
 DOM4=$(/Applications/Google\ Chrome.app/Contents/MacOS/Google\ Chrome --headless=new --disable-gpu --virtual-time-budget=6000 --dump-dom http://127.0.0.1:3000/reconcile 2>/dev/null)
 echo "$DOM4" | grep -q "RECONCILE:Item 2: 1"
-echo "Browser smoke: OK (native SSR, hydration, reactive counter, reconciliation, streaming, route, server function)"
+DOM5=$(/Applications/Google\ Chrome.app/Contents/MacOS/Google\ Chrome --headless=new --disable-gpu --virtual-time-budget=4000 --dump-dom http://127.0.0.1:3000/action 2>/dev/null)
+echo "$DOM5" | grep -q "ACTION:action:Hello, Ada"
+echo "Browser smoke: OK (native SSR, hydration, reactive counter, reconciliation, streaming, server action, route, server function)"

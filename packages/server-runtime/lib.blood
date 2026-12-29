@@ -17,6 +17,7 @@ priv layer HelloWebApp: http.App needs { std.sys.Fs } {
         b.add(http.Method.Get, "/streaming", 11u32)?
         b.add(http.Method.Get, "/sse", 12u32)?
         b.add(http.Method.Get, "/reconcile", 13u32)?
+        b.add(http.Method.Get, "/action", 14u32)?
     }
     fn handle(mut req: http.Request) -> http.Response {
         if http.unmatched_response(req) is .Some(res) { return res }
@@ -62,7 +63,32 @@ priv layer HelloWebApp: http.App needs { std.sys.Fs } {
                 let id: str = match req.param(0u64) { .Some(v) => v, .None => "unknown" }
                 http.Response.ok("loader:{\"id\":\"${id}\",\"loaded\":true}")
             },
-            9u32 => http.Response.ok("action:ok"),
+            9u32 => {
+                let origin_ok: bool = true
+                match req.header("Origin") {
+                    .Some(o) => {
+                        if o != "http://localhost:3000" && o != "http://127.0.0.1:3000" {
+                            origin_ok = false
+                        }
+                    },
+                    .None => { origin_ok = true },
+                }
+                if !origin_ok {
+                    http.Response { status: 403u16, content_type: "text/plain", headers: "", body: http.Body.Text("csrf:rejected") }
+                } else {
+                    let body_str: str = std.text.from_utf8_slice(req.body_bytes()) ?? ""
+                    let name: str = data.form_field(body_str, "name")
+                    if name.len() == 0u64 || !data.path_safe(name.clone()) {
+                        http.Response { status: 400u16, content_type: "text/plain", headers: "", body: http.Body.Text("validation:required") }
+                    } else {
+                        http.Response.ok("action:Hello, ${name}")
+                    }
+                }
+            },
+            14u32 => {
+                let html: str = "<!doctype html><html><body><form id='f' method='POST' action='/api/action/greet'><input name='name' value='Ada'><button type='submit'>Submit</button></form><div id='status'>PENDING</div><script>fetch('/api/action/greet', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'name=Ada' }).then((r) => r.text()).then((t) => { const s = document.getElementById('status'); if (s) { s.textContent = 'ACTION:' + t; } }).catch((e) => { const s = document.getElementById('status'); if (s) { s.textContent = 'ACTION:ERROR:' + e; } });</script></body></html>"
+                http.Response { status: 200u16, content_type: "text/html", headers: "", body: http.Body.Text(move html) }
+            },
             10u32 => {
                 let key: str = match req.param(0u64) { .Some(v) => v, .None => "unknown" }
                 http.Response.ok("mutation:${key}")
