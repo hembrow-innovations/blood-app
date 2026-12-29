@@ -104,3 +104,11 @@ pub fn robots_txt(allow: bool) -> str {
 test "rendering robots" {
     assert robots_txt(true).contains("Allow")
 }
+
+pub fn sitemap_entry(move url: str) -> str {
+    "<url><loc>${url}</loc></url>"
+}
+
+test "rendering sitemap entry" {
+    assert sitemap_entry("https://x.com/").contains("<loc>")
+}
