@@ -56,3 +56,11 @@ pub fn log_level(move level: str) -> str {
 test "config log level" {
     assert log_level("info") == "info"
 }
+
+pub fn public_env_name(move name: str) -> str {
+    "NEXT_PUBLIC_${name}".replace("NEXT_PUBLIC", "BLOOD_PUBLIC")
+}
+
+test "config public env name" {
+    assert public_env_name("API_URL") == "BLOOD_PUBLIC_API_URL"
+}
