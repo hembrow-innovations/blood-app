@@ -4,6 +4,7 @@
 Phase 2/3/4/5 — Foundations (in progress)
 
 ## Evidence
+- All 16 packages with real implementations/tests
 - Compiler: tokenizer, expressions, multi-statement functions, diagnostics, cache key, cache hit, source map entry, tests
 - Component: VNode, render-to-string, state, effect, context, ref, error boundary, memo, transition, deferred, suspense, portal, lazy, island, loading, template, client-only, server component, tests
 - Rendering: SSR, chunks, revalidation, hydration marker, metadata, selective hydration, PPR shell, CSP nonce, OG, robots, sitemap, JSON-LD, canonical, viewport, tests
@@ -13,9 +14,8 @@ Phase 2/3/4/5 — Foundations (in progress)
 - Styling: scoping, minify, font preload, srcset, inline svg, tests
 - Bundler: minify, hash, asset url, etag, tests
 - Config: default, validate, merge, spa mode, log level, public env name, valid port, env file, tests
-- CLI: create, doctor, version, setup, build, start, dev, preview, analyze, bench, upgrade, e2e, check, test, agent sync, agent sync --check, tests
-- 16 packages with real implementations/tests
-- All checks/tests pass
+- CLI: create, doctor, version, setup, build, start, dev, preview, analyze, bench, upgrade, e2e, check, test, agent sync, agent sync --check, source policy, tests
+- All checks/tests pass; lint has unwired-export warnings only
 
 ## Next actions
 Continue type system, component reactivity/reconciliation, router typing, data/RPC, build tooling.
