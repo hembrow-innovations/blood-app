@@ -115,3 +115,11 @@ pub fn build_path(move pattern: str, move value: str) -> str {
 test "router build path" {
     assert build_path("/users/{id}", "42") == "/users/42"
 }
+
+pub fn websocket_route(move path: str) -> str {
+    path
+}
+
+test "router websocket route" {
+    assert websocket_route("/ws") == "/ws"
+}
