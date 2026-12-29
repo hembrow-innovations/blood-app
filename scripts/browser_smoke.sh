@@ -5,6 +5,7 @@ echo "Building server runtime..."
 blood build server_runtime.main -o /tmp/scratchpad/srv >/dev/null
 echo "Starting native server..."
 rm -f /tmp/scratchpad/blood-web-cache.txt
+rm -f /tmp/scratchpad/ssg-cache.txt
 /tmp/scratchpad/srv >/tmp/scratchpad/srv.log 2>&1 &
 SRVPID=$!
 trap 'kill $SRVPID 2>/dev/null || true; wait $SRVPID 2>/dev/null || true' EXIT
@@ -46,6 +47,10 @@ curl -s http://127.0.0.1:3000/http/compression -H 'Accept-Encoding: deflate' -o 
 python3 -c "import zlib; print(zlib.decompress(open('/tmp/scratchpad/http_compression.bin','rb').read(), -15).decode())" | grep -qx "compression payload"
 curl -s -o /dev/null -w "%{http_code}" -H 'Range: bytes=0-4' http://127.0.0.1:3000/http/range | grep -qx "206"
 curl -s http://127.0.0.1:3000/http/graceful | grep -qx "graceful:draining"
+curl -s http://127.0.0.1:3000/ssg | grep -q "^miss:"
+curl -s http://127.0.0.1:3000/ssg | grep -q "^hit:"
+curl -s http://127.0.0.1:3000/revalidate/ssg | grep -qx "revalidated"
+curl -s http://127.0.0.1:3000/ssg | grep -q "^miss:"
 curl -s http://127.0.0.1:3000/http/shutdown | grep -qx "shutdown:accepted"
 curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:3000/http/health | grep -qx "503"
 curl -s http://127.0.0.1:3000/http/reset | grep -qx "reset"
@@ -63,4 +68,4 @@ DOM10=$(/Applications/Google\ Chrome.app/Contents/MacOS/Google\ Chrome --headles
 echo "$DOM10" | grep -q "ISLAND:loaded"
 DOM11=$(/Applications/Google\ Chrome.app/Contents/MacOS/Google\ Chrome --headless=new --disable-gpu --virtual-time-budget=4000 --dump-dom http://127.0.0.1:3000/ppr 2>/dev/null)
 echo "$DOM11" | grep -q "PPR:resolved"
-echo "Browser smoke: OK (native SSR, hydration, reactive counter, reconciliation, state/effects, transitions, context/store, styling, metadata, HMR, islands, PPR, HTTP, static export, streaming, server action, forms, route, server function)"
+echo "Browser smoke: OK (native SSR, hydration, reactive counter, reconciliation, state/effects, transitions, context/store, styling, metadata, HMR, islands, PPR, SSG, HTTP, static export, streaming, server action, forms, route, server function)"
