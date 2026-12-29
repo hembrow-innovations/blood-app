@@ -227,3 +227,12 @@ test "router catch all" {
     // just test join on empty
     assert catch_all(s) == ""
 }
+
+pub fn optional_catch_all(segments: Vec<str>) -> str {
+    if segments.len() == 0u64 { "" } else { std.text.join(segments, "/") }
+}
+
+test "router optional catch all" {
+    let s: Vec<str> = Vec.new()
+    assert optional_catch_all(s) == ""
+}
