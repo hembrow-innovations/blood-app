@@ -206,3 +206,16 @@ test "component suspense" {
     let s: Suspense = suspense("loading")
     assert s.fallback == "loading"
 }
+
+pub struct Portal {
+    pub target: str,
+}
+
+pub fn portal(move target: str) -> Portal {
+    Portal { target }
+}
+
+test "component portal" {
+    let p: Portal = portal("#modal")
+    assert p.target == "#modal"
+}
