@@ -36,3 +36,22 @@ test "rendering revalidate" {
     assert should_revalidate(0u64, 10u64, 5u64)
     assert !should_revalidate(0u64, 3u64, 5u64)
 }
+
+pub fn chunk_string(s: str, size: u64) -> Vec<str> {
+    let out: Vec<str> = Vec.new()
+    let n: u64 = s.len()
+    let i: u64 = 0u64
+    if size == 0u64 { out.push(s.clone()); return out }
+    while i < n {
+        let end: u64 = if i + size > n { n } else { i + size }
+        out.push(s[i..end].clone())
+        i = end
+    }
+    out
+}
+
+test "rendering chunk" {
+    let c: Vec<str> = chunk_string("abcd", 2u64)
+    assert c.len() == 2u64
+    assert c[0] == "ab"
+}
