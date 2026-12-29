@@ -1,15 +1,36 @@
 namespace build
 
-pub struct BuildManifest {
-    pub out_dir: str,
+pub struct BuildConfig {
     pub entry: str,
+    pub out_dir: str,
+    pub minify: bool,
 }
 
-pub fn manifest(move out_dir: str, move entry: str) -> BuildManifest {
-    BuildManifest { out_dir, entry }
+pub fn default_config() -> BuildConfig {
+    BuildConfig { entry: "app.main", out_dir: "dist", minify: true }
 }
 
-test "build manifest" {
-    let m: BuildManifest = manifest("dist", "app.main")
-    assert m.entry == "app.main"
+pub fn build_step(name: str) -> str {
+    "BUILD:${name}"
+}
+
+pub fn pipeline(config: BuildConfig) -> Vec<str> {
+    let steps: Vec<str> = Vec.new()
+    steps.push(build_step("compile"))
+    steps.push(build_step("bundle"))
+    steps.push(build_step("minify"))
+    steps.push(build_step("emit"))
+    steps
+}
+
+test "build pipeline" {
+    let cfg: BuildConfig = default_config()
+    let steps: Vec<str> = pipeline(cfg)
+    assert steps.len() == 4u64
+    assert steps[0] == "BUILD:compile"
+}
+
+test "build config" {
+    let cfg: BuildConfig = default_config()
+    assert cfg.minify
 }
