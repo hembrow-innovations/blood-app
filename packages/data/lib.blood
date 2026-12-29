@@ -238,3 +238,27 @@ test "data from json" {
     let p2: Payload = from_json(s)?
     assert p2.message == "hi"
 }
+
+pub struct ServerRegistry {
+    pub names: Vec<str>,
+}
+
+pub fn registry_new() -> ServerRegistry {
+    ServerRegistry { names: Vec.new() }
+}
+
+pub fn registry_register(r: ServerRegistry, move name: str) -> ServerRegistry {
+    let names: Vec<str> = r.names.clone()
+    names.push(name)
+    ServerRegistry { names }
+}
+
+pub fn registry_has(r: ServerRegistry, name: str) -> bool {
+    r.names.contains(name)
+}
+
+test "data server registry" {
+    let r: ServerRegistry = registry_register(registry_new(), "greet")
+    assert registry_has(r, "greet")
+    assert !registry_has(r, "missing")
+}
