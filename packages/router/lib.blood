@@ -13,3 +13,37 @@ test "router match" {
     let r: Route = route("/a", 1u32)
     assert match_path(r, "/a")
 }
+
+pub fn is_dynamic_segment(seg: str) -> bool {
+    seg.len() > 2u64 && seg.byte(0) == '{' && seg.byte(seg.len() - 1u64) == '}'
+}
+
+pub fn split_segments(path: str) -> Vec<str> {
+    let out: Vec<str> = Vec.new()
+    let n: u64 = path.len()
+    let i: u64 = 0u64
+    // skip leading slash
+    if n > 0u64 && path.byte(0) == '/' { i = 1u64 }
+    let start: u64 = i
+    while i <= n {
+        if i == n || path.byte(i) == '/' {
+            if i > start {
+                out.push(path[start..i].clone())
+            }
+            start = i + 1u64
+        }
+        i = i + 1u64
+    }
+    out
+}
+
+test "router segments" {
+    let segs: Vec<str> = split_segments("/a/b")
+    assert segs.len() == 2u64
+    assert segs[0] == "a"
+}
+
+test "router dynamic" {
+    assert is_dynamic_segment("{id}")
+    assert !is_dynamic_segment("id")
+}
