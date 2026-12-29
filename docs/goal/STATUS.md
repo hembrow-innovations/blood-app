@@ -5,13 +5,14 @@ Phase 2/3/4/5 — Foundations (in progress)
 
 ## Evidence
 - Compiler: tokenizer, expressions, multi-statement functions, diagnostics, cache key, cache hit, source map entry, tests
-- Component: VNode, render-to-string, state, effect, context, ref, error boundary, memo, transition, deferred, suspense, portal, lazy, island, loading, template, tests
+- Component: VNode, render-to-string, state, effect, context, ref, error boundary, memo, transition, deferred, suspense, portal, lazy, island, loading, template, client-only, tests
 - Rendering: SSR, chunks, revalidation, hydration marker, metadata, selective hydration, PPR shell, CSP nonce, OG, robots, sitemap, JSON-LD, canonical, viewport, tests
 - Router: segmentation, dynamic, matching, param extraction, path building, websocket, conflict, i18n, trailing slash, base path, redirect, not-found, forbidden, unauthorized, route groups, parallel slots, intercepting, catch-all, optional catch-all, tests
 - Data: JSON, cache, endpoints, form actions, SSE, cookies, memo/dedup/single-flight/SWR/cache tags/revalidation/draft/preview/CSRF/origin/upload/safe-redirect/path-safe limits, tests
 - Server-runtime: production server, health, log, generated JS, middleware, size limit, CORS, compression, graceful shutdown, content type, host validation, forwarded proto, timeout, connection draining, trusted proxy, websocket, HTTP/2, HTTPS, tests
 - Styling: scoping, minify, font preload, srcset, inline svg, tests
 - Bundler: minify, hash, asset url, etag, tests
+- Config: default, validate, merge, spa mode, log level, public env name, tests
 - 16 packages with real implementations/tests
 - All checks/tests pass
 
