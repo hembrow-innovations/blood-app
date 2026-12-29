@@ -789,3 +789,11 @@ test "compiler invalidated" {
     let b: CacheKey = cache_key("y", "0.0.26")
     assert invalidated(a, b)
 }
+
+pub fn deterministic(move a: str, move b: str) -> bool {
+    a == b
+}
+
+test "compiler deterministic" {
+    assert deterministic("x", "x")
+}
