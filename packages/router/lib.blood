@@ -217,3 +217,13 @@ pub fn intercepting_route(move prefix: str, move path: str) -> str {
 test "router intercepting route" {
     assert intercepting_route(".", "/photo") == "(.)/photo"
 }
+
+pub fn catch_all(segments: Vec<str>) -> str {
+    std.text.join(segments, "/")
+}
+
+test "router catch all" {
+    let s: Vec<str> = Vec.new()
+    // just test join on empty
+    assert catch_all(s) == ""
+}
