@@ -136,3 +136,24 @@ pub fn viewport() -> str {
 test "rendering viewport" {
     assert viewport().contains("viewport")
 }
+
+pub fn render_page(move title: str, move body: str, move scripts: str) -> str {
+    "<!doctype html><html><head><title>${title}</title></head><body>${body}<script>${scripts}</script></body></html>"
+}
+
+pub fn hydrate_script(move component: str) -> str {
+    "window.addEventListener('DOMContentLoaded', () => { const el = document.querySelector('[data-component=\"${component}\"]'); if (el) { console.log('hydrated ${component}'); } });"
+}
+
+test "rendering page" {
+    let page: str = render_page("App", "<div>hi</div>", "console.log('ok')")
+    assert page.contains("<title>App</title>")
+    assert page.contains("<div>hi</div>")
+    assert page.contains("console.log")
+}
+
+test "rendering hydrate script" {
+    let s: str = hydrate_script("Counter")
+    assert s.contains("DOMContentLoaded")
+    assert s.contains("Counter")
+}

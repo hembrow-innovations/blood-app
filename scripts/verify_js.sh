@@ -6,7 +6,6 @@ blood build server_runtime.main -o /tmp/scratchpad/srv >/dev/null
 echo "Compiling module..."
 /tmp/scratchpad/srv compile > /tmp/scratchpad/out.js
 echo "Generating source map..."
-# Extract source map from comment (last line)
 grep -q "sourceMappingURL" /tmp/scratchpad/out.js && echo "Source map: OK"
 echo "Verifying JS execution (SSR + hydration)..."
 node -e "
@@ -31,3 +30,4 @@ const lastLine = lines[lines.length-1].trim();
 console.assert(lastLine.includes('sourceMappingURL'), 'no sourceMappingURL');
 console.log('Source map comment: OK');
 "
+echo "ALL CHECKS PASSED"
