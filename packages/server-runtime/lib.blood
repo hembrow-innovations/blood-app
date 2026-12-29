@@ -48,3 +48,11 @@ pub fn log_line(move msg: str) -> str {
 test "server log line" {
     assert log_line("hi").contains("blood-web")
 }
+
+pub fn health() -> str {
+    "ok"
+}
+
+test "server health" {
+    assert health() == "ok"
+}
