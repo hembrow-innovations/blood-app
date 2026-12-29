@@ -211,3 +211,11 @@ pub fn action_path(move route: str) -> str {
 test "data action path" {
     assert action_path("/posts") == "/posts/action"
 }
+
+pub fn mutation_path(move route: str) -> str {
+    "${route}/mutation"
+}
+
+test "data mutation path" {
+    assert mutation_path("/posts") == "/posts/mutation"
+}
