@@ -244,3 +244,24 @@ pub fn route_handler(move path: str, move method: str) -> str {
 test "router route handler" {
     assert route_handler("/api", "GET") == "GET /api"
 }
+
+pub struct TypedRoute {
+    pub pattern: str,
+    pub param_count: u64,
+}
+
+pub fn parse_route(move pattern: str) -> TypedRoute {
+    let segs: Vec<str> = split_segments(pattern)
+    let pc: u64 = 0u64
+    let i: u64 = 0u64
+    while i < segs.len() {
+        if is_dynamic_segment(segs[i].clone()) { pc = pc + 1u64 }
+        i = i + 1u64
+    }
+    TypedRoute { pattern, param_count: pc }
+}
+
+test "router typed route" {
+    let r: TypedRoute = parse_route("/users/{id}/posts/{pid}")
+    assert r.param_count == 2u64
+}
