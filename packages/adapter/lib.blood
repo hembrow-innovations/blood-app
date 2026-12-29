@@ -17,3 +17,11 @@ pub fn adapter_name(k: AdapterKind) -> str {
 test "adapter name" {
     assert adapter_name(AdapterKind.Static) == "static"
 }
+
+pub fn container_dockerfile() -> str {
+    "FROM scratch"
+}
+
+test "adapter dockerfile" {
+    assert container_dockerfile().contains("FROM scratch")
+}
