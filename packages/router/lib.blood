@@ -318,3 +318,31 @@ test "router generate route type" {
     assert t.contains("struct RouteParams")
     assert t.contains("id: str")
 }
+
+pub fn route_handler_js(move name: str, move handler_src: str) -> str {
+    compiler.lower_function("pub fn handle_${name}() -> str { ${handler_src} }")
+}
+
+pub fn route_module_lowered(move name: str, move handler_src: str) -> compiler.LoweredModule {
+    compiler.compile_route_module(name, handler_src)
+}
+
+pub fn route_boundary_check(move src: str, move target: str) -> compiler.SemanticResult {
+    compiler.check_boundary(src, target)
+}
+
+test "router lowered handler" {
+    let js: str = route_handler_js("Home", "\"ok\"")
+    assert js.contains("handle_Home")
+}
+
+test "router lowered module" {
+    let m: compiler.LoweredModule = route_module_lowered("Home", "\"ok\"")
+    assert m.ok
+    assert m.js.contains("handle_Home")
+}
+
+test "router boundary check client" {
+    let r: compiler.SemanticResult = route_boundary_check("pub fn f() { let x = std.sys.Fs.read_text(\"a\") }", "client")
+    assert !r.ok
+}

@@ -816,3 +816,37 @@ test "component ssr hydrate full v19" {
     assert code.contains("querySelector")
     assert code.contains("export")
 }
+
+pub fn render_component_js(move name: str, move render_src: str) -> str {
+    compiler.lower_function("pub fn render_${name}() -> str { ${render_src} }")
+}
+
+pub fn hydrate_component_js(move name: str, move hydrate_src: str) -> str {
+    compiler.lower_function("pub fn hydrate_${name}() -> str { ${hydrate_src} }")
+}
+
+pub fn component_module_lowered(move name: str, move render_src: str, move hydrate_src: str) -> compiler.LoweredModule {
+    compiler.compile_component_module(name, render_src, hydrate_src)
+}
+
+pub fn component_boundary_check(move src: str, move target: str) -> compiler.SemanticResult {
+    compiler.check_boundary(src, target)
+}
+
+test "component lowered module" {
+    let m: compiler.LoweredModule = component_module_lowered("Counter", "\"<button>0</button>\"", "\"hydrate\"")
+    assert m.ok
+    assert m.js.contains("render_Counter")
+    assert m.js.contains("hydrate_Counter")
+    assert m.sourcemap.contains("SOURCEMAP")
+}
+
+test "component lowered render" {
+    let js: str = render_component_js("Counter", "\"<button>0</button>\"")
+    assert js.contains("render_Counter")
+}
+
+test "component boundary check" {
+    let r: compiler.SemanticResult = component_boundary_check("pub fn f() { let x = std.sys.Fs.read_text(\"a\") }", "client")
+    assert !r.ok
+}

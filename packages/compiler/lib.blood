@@ -928,6 +928,97 @@ test "compiler diagnostic" {
     assert d.line == 1u64
 }
 
+@derive(Copy, Eq, Show)
+pub enum Boundary {
+    Server,
+    Client,
+    Shared,
+}
+
+pub fn boundary_name(b: Boundary) -> str {
+    match b {
+        Boundary.Server => "server",
+        Boundary.Client => "client",
+        Boundary.Shared => "shared",
+    }
+}
+
+pub struct LoweredModule {
+    pub js: str,
+    pub sourcemap: str,
+    pub ok: bool,
+    pub errors: u64,
+    pub boundary: str,
+}
+
+pub fn lower_module(move src: str) -> LoweredModule {
+    let result: SemanticResult = analyze(src.clone())
+    let boundary_result: SemanticResult = check_boundary(src.clone(), "shared")
+    let ok: bool = result.ok && boundary_result.ok
+    let errors: u64 = result.errors + boundary_result.errors
+    let js: str = compile_module(src.clone())
+    let sm: str = module_source_map(src.clone())
+    LoweredModule { js, sourcemap: sm, ok, errors, boundary: "shared" }
+}
+
+pub fn lower_function(move src: str) -> str {
+    compile_function(src)
+}
+
+pub fn lower_expr(move src: str) -> str {
+    compile_expr(src)
+}
+
+pub fn lower_with_boundary(move src: str, move target: str) -> LoweredModule {
+    let result: SemanticResult = analyze(src.clone())
+    let boundary_result: SemanticResult = check_boundary(src.clone(), target.clone())
+    let ok: bool = result.ok && boundary_result.ok
+    let errors: u64 = result.errors + boundary_result.errors
+    let js: str = compile_module(src.clone())
+    let sm: str = module_source_map(src.clone())
+    LoweredModule { js, sourcemap: sm, ok, errors, boundary: target }
+}
+
+pub fn check_boundary(move src: str, move target: str) -> SemanticResult {
+    let toks: Vec<Token> = tokenize(src)
+    let errors: u64 = 0u64
+    let i: u64 = 0u64
+    while i < toks.len() {
+        if toks[i].kind == TokenKind.Ident {
+            let name: str = toks[i].text.clone()
+            if target == "client" {
+                if name == "std" && i + 4u64 < toks.len() && toks[i+1u64].kind == TokenKind.Dot && toks[i+2u64].kind == TokenKind.Ident && toks[i+2u64].text == "sys" && toks[i+3u64].kind == TokenKind.Dot && toks[i+4u64].kind == TokenKind.Ident {
+                    let member: str = toks[i+4u64].text.clone()
+                    if member == "Fs" || member == "Net" || member == "Process" {
+                        errors = errors + 1u64
+                    }
+                }
+                if name == "server_component" || name == "ServerComponent" || name == "generated_js" {
+                    errors = errors + 1u64
+                }
+            }
+            if target == "server" {
+                if name == "document" || name == "window" || name == "client_only" || name == "ClientOnly" {
+                    errors = errors + 1u64
+                }
+            }
+        }
+        i = i + 1u64
+    }
+    let ok: bool = errors == 0u64
+    SemanticResult { ok, errors }
+}
+
+pub fn compile_component_module(move name: str, move render_src: str, move hydrate_src: str) -> LoweredModule {
+    let src: str = "pub struct ${name} { value: i64 }\npub fn render_${name}() -> str { ${render_src} }\npub fn hydrate_${name}() -> str { ${hydrate_src} }"
+    lower_module(src)
+}
+
+pub fn compile_route_module(move name: str, move handler_src: str) -> LoweredModule {
+    let src: str = "pub fn handle_${name}() -> str { ${handler_src} }"
+    lower_module(src)
+}
+
 pub struct CacheKey {
     pub source_hash: u64,
     pub compiler_version: str,
@@ -1261,16 +1352,21 @@ test "compile expr await" {
 }
 
 pub fn module_source_map(src: str) -> str {
-    let lines: Vec<str> = src.lines()
-    let n: u64 = lines.len()
+    let js: str = compile_module(src)
+    let gen_lines: Vec<str> = js.lines()
+    let src_lines: Vec<str> = src.lines()
+    let gn: u64 = gen_lines.len()
+    let sn: u64 = if src_lines.len() == 0u64 { 1u64 } else { src_lines.len() }
     let mappings: str = ""
     let i: u64 = 0u64
-    let src_line: i64 = 0
-    while i < n {
+    let last_src: i64 = 0
+    while i < gn {
         if i > 0u64 { mappings = "${mappings};" }
+        let src_line: i64 = (i.to_i64() * sn.to_i64()) / gn.to_i64()
+        let line_delta: i64 = src_line - last_src
+        last_src = src_line
         let col_delta: i64 = 0
         let src_idx: i64 = 0
-        let line_delta: i64 = if i == 0u64 { 0 } else { 1 }
         let src_col: i64 = 0
         let m1: str = vlq_encode(col_delta)
         let m2: str = vlq_encode(src_idx)
@@ -1640,4 +1736,22 @@ test "compiler ssr hydration" {
     assert code.contains("function hydrate_Counter")
     assert code.contains("data-hydrate")
     assert code.contains("export")
+}
+
+test "compiler lower module" {
+    let m: LoweredModule = lower_module("pub fn f() -> i64 { 1 }")
+    assert m.ok
+    assert m.js.contains("function f")
+    assert m.sourcemap.contains("SOURCEMAP")
+    assert m.boundary == "shared"
+}
+
+test "compiler boundary client" {
+    let r: SemanticResult = check_boundary("pub fn f() { let x = std.sys.Fs.read_text(\"a\") }", "client")
+    assert !r.ok
+}
+
+test "compiler boundary server" {
+    let r: SemanticResult = check_boundary("pub fn f() { let x = document.querySelector(\"button\") }", "server")
+    assert !r.ok
 }
