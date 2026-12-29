@@ -64,3 +64,12 @@ pub fn with_header(move response_body: str, move header: str) -> str {
 test "server with header" {
     assert with_header("body", "X: 1").contains("body")
 }
+
+pub fn within_limit(size: u64, limit: u64) -> bool {
+    size <= limit
+}
+
+test "server within limit" {
+    assert within_limit(10u64, 100u64)
+    assert !within_limit(200u64, 100u64)
+}
