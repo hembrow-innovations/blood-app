@@ -258,3 +258,16 @@ test "component loading" {
     let l: Loading = loading("spin")
     assert l.fallback == "spin"
 }
+
+pub struct Template {
+    pub name: str,
+}
+
+pub fn template(move name: str) -> Template {
+    Template { name }
+}
+
+test "component template" {
+    let t: Template = template("default")
+    assert t.name == "default"
+}
