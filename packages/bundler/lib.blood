@@ -1,7 +1,24 @@
 namespace bundler
 
-pub fn version() -> str { "0.1.0" }
+pub fn minify_js(move src: str) -> str {
+    src.trim()
+}
 
-test "bundler version" {
-    assert version() == "0.1.0"
+pub fn content_hash(move src: str) -> u64 {
+    let h: u64 = 5381u64
+    let n: u64 = src.len()
+    let i: u64 = 0u64
+    while i < n {
+        h = h * 33u64 + src.byte(i).to_u64()
+        i = i + 1u64
+    }
+    h
+}
+
+test "bundler minify" {
+    assert minify_js("  a  ") == "a"
+}
+
+test "bundler hash stable" {
+    assert content_hash("abc") == content_hash("abc")
 }
