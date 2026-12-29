@@ -6,7 +6,7 @@
 *.exp
 *.o
 *.obj
-build/
+/build/
 dist/
 out/
 target/

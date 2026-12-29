@@ -1,0 +1,15 @@
+namespace build
+
+pub struct BuildManifest {
+    pub out_dir: str,
+    pub entry: str,
+}
+
+pub fn manifest(move out_dir: str, move entry: str) -> BuildManifest {
+    BuildManifest { out_dir, entry }
+}
+
+test "build manifest" {
+    let m: BuildManifest = manifest("dist", "app.main")
+    assert m.entry == "app.main"
+}
