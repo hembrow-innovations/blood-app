@@ -219,3 +219,11 @@ pub fn mutation_path(move route: str) -> str {
 test "data mutation path" {
     assert mutation_path("/posts") == "/posts/mutation"
 }
+
+pub fn rpc_url(move base: str, move fn_name: str) -> str {
+    "${base}/_rpc/${fn_name}"
+}
+
+test "data rpc url" {
+    assert rpc_url("http://localhost:3000", "greet") == "http://localhost:3000/_rpc/greet"
+}
