@@ -19,3 +19,11 @@ test "data json" {
     let s: str = to_json(p)
     assert s.contains("hi")
 }
+
+pub fn endpoint_for(move name: str) -> str {
+    "/_fn/${name}"
+}
+
+test "data endpoint" {
+    assert endpoint_for("greet") == "/_fn/greet"
+}
