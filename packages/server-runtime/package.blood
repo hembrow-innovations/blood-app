@@ -5,5 +5,8 @@ Package {
     deps: [
         Dep { name: "http", source: .Blood, caps: [.Clock, .Fs, .Net, .Process, .Random, .Scheduler] }
         Dep { name: "blood-web-compiler", source: .Path { path: "../compiler" } }
+        Dep { name: "data", source: .Path { path: "../data" } }
+        Dep { name: "router", source: .Path { path: "../router" } }
+        Dep { name: "component", source: .Path { path: "../component" } }
     ]
 }

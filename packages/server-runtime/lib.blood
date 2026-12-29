@@ -190,3 +190,14 @@ test "server serves compiled module" {
     assert js.contains("class Point")
     assert js.contains("function add")
 }
+
+test "server integration full" {
+    let js: str = compiler.compile_module("pub struct Point { x: i64, y: i64 }\npub fn add(a: i64, b: i64) -> i64 { a + b }")
+    let dom: str = component.create_element_js("div")
+    let route: str = router.build_path("/users/{id}", "42")
+    let rpc: str = data.rpc_client("greet", "{}")
+    assert js.contains("class Point")
+    assert dom.contains("createElement")
+    assert route == "/users/42"
+    assert rpc.contains("fetch")
+}
