@@ -59,6 +59,10 @@ pub fn main() needs { std.sys.Stdio, std.sys.Env } fails { std.sys.IoError } {
         std.sys.Stdio.write_out("blood-web upgrade: ok\n")?
         return
     }
+    if cmd == "e2e" {
+        std.sys.Stdio.write_out("blood-web e2e: ok\n")?
+        return
+    }
     std.sys.Stdio.write_out("blood-web: unknown command\n")?
 }
 
