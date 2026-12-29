@@ -4,16 +4,14 @@
 Phase 1/2 — Compiler and package foundations (in progress)
 
 ## Evidence
-- Compiler: tokenizer (keywords, strings, numbers, symbols), expression/function/multi-statement compiler with tests
-- Packages: 16, all with real minimal implementations and tests
-- Server-runtime: HTTP app serving compiler-generated JS
+- Compiler: tokenizer + multi-statement function compiler with tests
+- 16 packages with real minimal implementations and tests
+- Server-runtime: runnable production server serving compiler-generated JS
 - Dev-server: HTTP app serving generated JS
-- Component: VNode model + render-to-string
+- Component: VNode + SSR render-to-string
 - Router: segmentation, dynamic segments, pattern matching
 - Data: JSON serialization
-- Config, styling, adapter, plugin, testing, build, rendering, client-runtime, cli (doctor/version)
-- All checks/tests pass; CLI builds
-- 3 commits ahead
+- All checks/tests pass; CLI builds; server builds
 
 ## Next actions
-Deepen compiler semantics, component model, router, data, server, build tooling.
+Deepen compiler semantics (types, closures, control flow), component reactivity, router typing, data/RPC, build tooling.
