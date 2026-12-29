@@ -9,3 +9,21 @@ test "rendering delegates" {
     let v: component.VNode = component.append_child(mut component.element("div"), component.text("hi"))
     assert render_to_string(v) == "<div>hi</div>"
 }
+
+pub struct Metadata {
+    pub title: str,
+    pub description: str,
+}
+
+pub fn metadata(move title: str, move description: str) -> Metadata {
+    Metadata { title, description }
+}
+
+pub fn render_metadata(move m: Metadata) -> str {
+    "<title>${m.title}</title><meta name=\"description\" content=\"${m.description}\">"
+}
+
+test "rendering metadata" {
+    let m: Metadata = metadata("T", "D")
+    assert render_metadata(m).contains("<title>T</title>")
+}
