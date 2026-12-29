@@ -73,3 +73,11 @@ test "server within limit" {
     assert within_limit(10u64, 100u64)
     assert !within_limit(200u64, 100u64)
 }
+
+pub fn cors_header(move origin: str) -> str {
+    "Access-Control-Allow-Origin: ${origin}"
+}
+
+test "server cors header" {
+    assert cors_header("*").contains("Allow-Origin")
+}
