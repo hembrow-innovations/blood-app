@@ -1313,3 +1313,16 @@ test "compiler check types wrong arity" {
     let r: SemanticResult = check_types("pub fn f(a: i64, b: i64) -> i64 { a + b }\\nlet x = f(1)")
     assert !r.ok
 }
+
+pub fn type_check_expr(expr: str, expected: Type) -> bool {
+    let inferred: Type = infer_type(expr)
+    inferred == expected || inferred == Type.Unknown
+}
+
+test "compiler type check expr int" {
+    assert type_check_expr("42", Type.Int)
+}
+
+test "compiler type check expr unknown ok" {
+    assert type_check_expr("foo", Type.Int)
+}
