@@ -1,9 +1,29 @@
 namespace component
 
-pub fn greet() -> str {
-    "hello from component\n"
+pub enum Element {
+    Text { value: str },
+    Element { tag: str, children: Vec<Element> },
 }
 
-test "greets" {
-    assert greet() == "hello from component\n"
+pub fn text(move value: str) -> Element { Element.Text { value } }
+
+pub fn element(move tag: str) -> Element { Element.Element { tag, children: Vec.new() } }
+
+pub fn push_child(mut e: Element, move child: Element) -> Element {
+    match e {
+        Element.Element { tag, children } => {
+            let cs = children.clone()
+            cs.push(move child)
+            Element.Element { tag: tag.clone(), children: cs }
+        },
+        _ => e,
+    }
+}
+
+test "component element" {
+    let e: Element = push_child(mut element("div"), text("hi"))
+    match e {
+        Element.Element { tag, children } => { assert tag == "div"; assert children.len() == 1u64 },
+        _ => assert false,
+    }
 }
