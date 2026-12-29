@@ -1,7 +1,20 @@
 namespace dev_server
 
-pub fn version() -> str { "0.1.0" }
+priv layer DevApp: http.App {
+    fn routes(mut b: http.RouterBuilder) fails { http.RouteConflict } {
+        b.add(http.Method.Get, "/", 0u32)?
+    }
+    fn handle(mut req: http.Request) -> http.Response {
+        if http.unmatched_response(req) is .Some(res) { return res }
+        let js: str = compiler.compile_function("pub fn add(a: i64, b: i64) -> i64 { a + b }")
+        let html: str = "<!doctype html><html><body><script>${js}</script></body></html>"
+        http.Response.ok(move html)
+    }
+}
 
-test "dev-server version" {
-    assert version() == "0.1.0"
+test "dev server serves" {
+    provide { DevApp } {
+        let r: http.Response = http.call(http.Method.Get, "/")
+        assert r.status == 200u16
+    }
 }
