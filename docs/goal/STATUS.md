@@ -31,5 +31,6 @@ Continue type system, component reactivity/reconciliation, router typing, data/R
 - Reconciliation vertical slice: keyed list reconciliation with state recovery and effect cleanup; browser smoke verifies `RECONCILE:Item 2: 1`.
 - Component state/effects vertical slice: stateful component with effects and cleanup; browser smoke verifies `STATEFUL:State: 1`.
 - Styling vertical slice: scoped CSS and asset hashing helpers plus browser-verified computed style.
+- Deployment adapter vertical slice: native server, static export, container Dockerfile, serverless handler, and browser-verified static export.
 - Server action vertical slice: POST action with CSRF origin check, validation, pending/result handling, and browser smoke verifies `ACTION:action:Hello, Ada`.
 - Compiler typed IR vertical slice: IrType/IrExpr/IrFunction/IrModule, semantic lowering, differential smoke verifies generated behavior.

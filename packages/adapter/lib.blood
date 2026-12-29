@@ -1,29 +1,35 @@
 namespace adapter
 
 pub enum AdapterKind {
-    Node,
+    Native,
     Static,
     Container,
+    Serverless,
+    Edge,
 }
 
 pub fn adapter_name(k: AdapterKind) -> str {
     match k {
-        AdapterKind.Node => "node",
+        AdapterKind.Native => "native",
         AdapterKind.Static => "static",
         AdapterKind.Container => "container",
+        AdapterKind.Serverless => "serverless",
+        AdapterKind.Edge => "edge",
     }
 }
 
 test "adapter name" {
     assert adapter_name(AdapterKind.Static) == "static"
+    assert adapter_name(AdapterKind.Native) == "native"
 }
 
 pub fn container_dockerfile() -> str {
-    "FROM scratch"
+    "FROM scratch\nCOPY blood-web /blood-web\nENTRYPOINT [\"/blood-web\"]"
 }
 
 test "adapter dockerfile" {
     assert container_dockerfile().contains("FROM scratch")
+    assert container_dockerfile().contains("ENTRYPOINT")
 }
 
 pub fn static_export_enabled(flag: bool) -> bool {
@@ -32,4 +38,62 @@ pub fn static_export_enabled(flag: bool) -> bool {
 
 test "adapter static export" {
     assert static_export_enabled(true)
+}
+
+pub fn static_export_html(move title: str, move body: str) -> str {
+    "<!doctype html><html><head><title>${title}</title></head><body>${body}</body></html>"
+}
+
+test "adapter static export html" {
+    let html: str = static_export_html("App", "<p>hi</p>")
+    assert html.contains("<title>App</title>")
+    assert html.contains("<p>hi</p>")
+}
+
+pub fn static_export_manifest() -> str {
+    "{\"files\":[\"index.html\"],\"assets\":[]}"
+}
+
+test "adapter static manifest" {
+    assert static_export_manifest().contains("index.html")
+}
+
+pub fn serverless_handler() -> str {
+    compiler.lower_function_typed("pub fn handler(request: str) -> str { \"serverless:ok\" }").js
+}
+
+test "adapter serverless handler" {
+    let js: str = serverless_handler()
+    assert js.contains("handler")
+    assert js.contains("serverless:ok")
+}
+
+pub fn edge_adapter() -> str {
+    "edge"
+}
+
+test "adapter edge" {
+    assert edge_adapter() == "edge"
+}
+
+pub fn supports_streaming(k: AdapterKind) -> bool {
+    match k {
+        AdapterKind.Native => true,
+        AdapterKind.Serverless => true,
+        AdapterKind.Edge => true,
+        _ => false,
+    }
+}
+
+test "adapter streaming support" {
+    assert supports_streaming(AdapterKind.Native)
+    assert !supports_streaming(AdapterKind.Static)
+}
+
+pub fn adapter_summary(k: AdapterKind) -> str {
+    "adapter:${adapter_name(k)}"
+}
+
+test "adapter summary" {
+    assert adapter_summary(AdapterKind.Container) == "adapter:container"
 }

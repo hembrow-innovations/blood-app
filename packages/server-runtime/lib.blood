@@ -18,6 +18,7 @@ priv layer HelloWebApp: http.App needs { std.sys.Fs } {
         b.add(http.Method.Get, "/sse", 12u32)?
         b.add(http.Method.Get, "/reconcile", 13u32)?
         b.add(http.Method.Get, "/stateful", 15u32)?
+        b.add(http.Method.Get, "/static", 17u32)?
         b.add(http.Method.Get, "/styled", 16u32)?
         b.add(http.Method.Get, "/action", 14u32)?
     }
@@ -113,6 +114,10 @@ priv layer HelloWebApp: http.App needs { std.sys.Fs } {
             16u32 => {
                 let css: str = styling.scope_css("styled", "color: rgb(255, 0, 0);")
                 let html: str = "<!doctype html><html><head><style>${css}</style></head><body><div id='styled' class='styled'>Styled text</div><div id='status'>PENDING</div><script>const __el = document.getElementById('styled'); const __status = document.getElementById('status'); if (__el && __status) { __status.textContent = 'STYLE:' + getComputedStyle(__el).color; }</script></body></html>"
+                http.Response { status: 200u16, content_type: "text/html", headers: "", body: http.Body.Text(move html) }
+            },
+            17u32 => {
+                let html: str = adapter.static_export_html("Static Export", "<p>Static body</p>")
                 http.Response { status: 200u16, content_type: "text/html", headers: "", body: http.Body.Text(move html) }
             },
             _ => http.Response.ok(dispatch_server_fn("greet", "world")),

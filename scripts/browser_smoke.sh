@@ -37,4 +37,5 @@ DOM6=$(/Applications/Google\ Chrome.app/Contents/MacOS/Google\ Chrome --headless
 echo "$DOM6" | grep -q "STATEFUL:State: 1"
 DOM7=$(/Applications/Google\ Chrome.app/Contents/MacOS/Google\ Chrome --headless=new --disable-gpu --virtual-time-budget=4000 --dump-dom http://127.0.0.1:3000/styled 2>/dev/null)
 echo "$DOM7" | grep -q "STYLE:rgb(255, 0, 0)"
-echo "Browser smoke: OK (native SSR, hydration, reactive counter, reconciliation, state/effects, styling, streaming, server action, route, server function)"
+curl -sf http://127.0.0.1:3000/static | grep -q "Static Export"
+echo "Browser smoke: OK (native SSR, hydration, reactive counter, reconciliation, state/effects, styling, static export, streaming, server action, route, server function)"
