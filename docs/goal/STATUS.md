@@ -5,6 +5,7 @@ Phase 2/3/4/5 — Foundations (in progress)
 
 ## Evidence
 - Compiler: tokenizer, expressions, multi-statement functions, diagnostics, cache key, tests
+- Component: VNode, render-to-string, state, effect, context, ref, error boundary, tests
 - 16 packages with real implementations/tests
 - All checks/tests pass
 
