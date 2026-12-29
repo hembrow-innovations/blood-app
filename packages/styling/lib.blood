@@ -23,3 +23,11 @@ pub fn font_preload(move href: str) -> str {
 test "styling font preload" {
     assert font_preload("f.woff2").contains("preload")
 }
+
+pub fn responsive_srcset(move src: str, move widths: str) -> str {
+    "${src} ${widths}"
+}
+
+test "styling srcset" {
+    assert responsive_srcset("img.png", "320w").contains("320w")
+}
