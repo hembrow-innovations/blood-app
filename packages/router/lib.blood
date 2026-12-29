@@ -153,3 +153,11 @@ test "router trailing slash" {
     assert trailing_slash("/a", true) == "/a/"
     assert trailing_slash("/a/", false) == "/a"
 }
+
+pub fn with_base(move base: str, move path: str) -> str {
+    "${base}${path}"
+}
+
+test "router base path" {
+    assert with_base("/app", "/about") == "/app/about"
+}
