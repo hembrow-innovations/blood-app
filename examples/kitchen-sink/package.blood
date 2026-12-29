@@ -1,0 +1,14 @@
+Package {
+    name: "kitchen_sink"
+    version: "0.1.0"
+    entry: "kitchen_sink.main"
+    deps: [
+        Dep { name: "http", source: .Blood, caps: [.Clock, .Fs, .Net, .Process, .Random, .Scheduler] }
+        Dep { name: "blood-web-router", source: .Path { path: "../../packages/router" } }
+        Dep { name: "blood-web-data", source: .Path { path: "../../packages/data" } }
+        Dep { name: "blood-web-styling", source: .Path { path: "../../packages/styling" } }
+        Dep { name: "blood-web-rendering", source: .Path { path: "../../packages/rendering" } }
+        Dep { name: "blood-web-component", source: .Path { path: "../../packages/component" } }
+        Dep { name: "blood-web-config", source: .Path { path: "../../packages/config" } }
+    ]
+}

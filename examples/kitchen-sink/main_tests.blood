@@ -1,0 +1,10 @@
+namespace kitchen_sink
+
+test "kitchen sink route type" {
+    assert router.parse_route("/users/{id}").param_count == 1u64
+}
+
+test "kitchen sink payload" {
+    let p: data.Payload = data.payload("loaded", 1u64)
+    assert data.to_json(p).contains("loaded")
+}

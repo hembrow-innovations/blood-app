@@ -1,0 +1,35 @@
+namespace kitchen_sink
+
+priv layer KitchenSinkApp: http.App {
+    fn routes(mut b: http.RouterBuilder) fails { http.RouteConflict } {
+        b.add(http.Method.Get, "/", 0u32)?
+        b.add(http.Method.Get, "/users/{id}", 1u32)?
+        b.add(http.Method.Get, "/health", 2u32)?
+        b.add(http.Method.Get, "/api/load", 3u32)?
+        b.add(http.Method.Post, "/api/action", 4u32)?
+    }
+    fn handle(mut req: http.Request) -> http.Response {
+        if http.unmatched_response(req) is .Some(res) { return res }
+        match req.route_id() {
+            0u32 => {
+                let css: str = styling.scope_css("ks", "color: rgb(10, 20, 30);")
+                let doc: str = rendering.render_document("Kitchen Sink", "Conformance app", "https://example.com/", "https://example.com/og.png", "<main><h1>Kitchen Sink</h1><p class='ks'>Styled content</p><a href='/users/42'>User 42</a></main>", "")
+                http.Response { status: 200u16, content_type: "text/html", headers: "", body: http.Body.Text(doc) }
+            },
+            1u32 => {
+                let id: str = match req.param(0u64) { .Some(v) => v, .None => "unknown" }
+                http.Response.ok("route:${id}")
+            },
+            2u32 => http.Response.ok("ok"),
+            3u32 => http.Response.ok(data.to_json(data.payload("loaded", 1u64))),
+            4u32 => http.Response.ok("action:ok"),
+            _ => http.Response.ok("not found"),
+        }
+    }
+}
+
+pub fn main() needs { std.sys.Stdio, std.sys.Env, std.sys.Fs, std.sys.Net, std.sys.Poll, std.sys.Clock } fails { std.sys.IoError, http.RouteConflict } {
+    provide { KitchenSinkApp } {
+        http.serve(3010u16)?
+    }
+}
