@@ -95,3 +95,11 @@ pub fn memo_key(move url: str) -> str {
 test "data memo key" {
     assert memo_key("u") == "u"
 }
+
+pub fn dedup_key(move url: str, move user: str) -> str {
+    "${url}:${user}"
+}
+
+test "data dedup key" {
+    assert dedup_key("u", "a") == "u:a"
+}
