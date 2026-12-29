@@ -284,3 +284,16 @@ test "component client only" {
     let c: ClientOnly = client_only("Widget")
     assert c.name == "Widget"
 }
+
+pub struct ServerComponent {
+    pub name: str,
+}
+
+pub fn server_component(move name: str) -> ServerComponent {
+    ServerComponent { name }
+}
+
+test "component server component" {
+    let s: ServerComponent = server_component("Page")
+    assert s.name == "Page"
+}
