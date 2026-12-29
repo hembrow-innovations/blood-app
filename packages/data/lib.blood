@@ -120,3 +120,11 @@ test "data swr" {
     assert stale_while_revalidate(true, true) == "stale"
     assert stale_while_revalidate(false, false) == "fresh"
 }
+
+pub fn cache_tag(move tag: str) -> str {
+    tag
+}
+
+test "data cache tag" {
+    assert cache_tag("posts") == "posts"
+}
