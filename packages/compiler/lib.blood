@@ -747,3 +747,17 @@ test "compiler cache key" {
     let k: CacheKey = cache_key("a", "0.0.26")
     assert k.source_hash == content_hash_str("a")
 }
+
+pub struct SourceMapEntry {
+    pub generated: u64,
+    pub original: u64,
+}
+
+pub fn source_map_entry(generated: u64, original: u64) -> SourceMapEntry {
+    SourceMapEntry { generated, original }
+}
+
+test "compiler source map entry" {
+    let e: SourceMapEntry = source_map_entry(10u64, 5u64)
+    assert e.original == 5u64
+}
