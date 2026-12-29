@@ -107,3 +107,16 @@ pub fn compression_enabled(flag: bool) -> bool {
 test "server compression" {
     assert compression_enabled(true)
 }
+
+pub fn content_type(move path: str) -> str {
+    if path.ends_with(".html") { "text/html" }
+    else if path.ends_with(".js") { "application/javascript" }
+    else if path.ends_with(".css") { "text/css" }
+    else if path.ends_with(".json") { "application/json" }
+    else { "application/octet-stream" }
+}
+
+test "server content type" {
+    assert content_type("a.js") == "application/javascript"
+    assert content_type("a.html") == "text/html"
+}
