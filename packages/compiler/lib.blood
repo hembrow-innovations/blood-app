@@ -14,6 +14,7 @@ pub enum TokenKind {
     Star,
     Slash,
     Comma,
+    Colon,
     Arrow,
     Semicolon,
     KeywordFn,
@@ -141,6 +142,7 @@ pub fn tokenize(src: str) -> Vec<Token> {
             else if b == '*' { TokenKind.Star }
             else if b == '/' { TokenKind.Slash }
             else if b == ',' { TokenKind.Comma }
+            else if b == ':' { TokenKind.Colon }
             else if b == ';' { TokenKind.Semicolon }
             else { TokenKind.Ident }
         let is_single: bool = kind == TokenKind.Minus || kind == TokenKind.Star || kind == TokenKind.Slash || kind == TokenKind.Plus || kind == TokenKind.LParen || kind == TokenKind.RParen || kind == TokenKind.LBrace || kind == TokenKind.RBrace || kind == TokenKind.Comma || kind == TokenKind.Semicolon
@@ -353,13 +355,12 @@ pub fn tok_count(toks: Vec<Token>) -> u64 { toks.len() }
 pub fn compile_function(src: str) -> str {
     let toks: Vec<Token> = tokenize(src)
     let n: u64 = toks.len()
-    let pos: u64 = 0u64
+    let pos0: u64 = 0u64
     // skip pub
+    let pos: u64 = pos0
     if pos < n && toks[pos].kind == TokenKind.KeywordPub { pos = pos + 1u64 }
-    // expect fn
     if pos < n && toks[pos].kind == TokenKind.KeywordFn { pos = pos + 1u64 }
-    // name
-    let name: str = if pos < n { toks[pos].text.clone() } else { "f" }
+    let name: str = if pos < n { toks[pos].text.clone() } else { "f".clone() }
     pos = pos + 1u64
     // params
     let params: str = ""
@@ -371,42 +372,151 @@ pub fn compile_function(src: str) -> str {
             else { params = "${params}, ${toks[pos].text}" }
             pos = pos + 1u64
             // skip : type
-            if pos < n && toks[pos].kind == TokenKind.Comma { pos = pos + 1u64; continue }
-            if pos < n && toks[pos].kind == TokenKind.Ident { 
-                // type name
-                pos = pos + 1u64 
-            }
+            if pos < n && toks[pos].kind == TokenKind.Colon { pos = pos + 1u64 }
+            // type may be ident or str etc
+            if pos < n && (toks[pos].kind == TokenKind.Ident || toks[pos].kind == TokenKind.Str || toks[pos].kind == TokenKind.Bool) { pos = pos + 1u64 }
         } else {
             pos = pos + 1u64
         }
-        if pos < n && toks[pos].kind == TokenKind.Comma { pos = pos + 1u64; continue }
-        if pos < n && toks[pos].kind == TokenKind.RParen { break }
+        if pos < n && toks[pos].kind == TokenKind.Comma { pos = pos + 1u64 }
     }
     if pos < n && toks[pos].kind == TokenKind.RParen { pos = pos + 1u64 }
     // skip -> type
     while pos < n && toks[pos].kind != TokenKind.LBrace { pos = pos + 1u64 }
     if pos < n && toks[pos].kind == TokenKind.LBrace { pos = pos + 1u64 }
-    // body: collect tokens until matching RBrace (naive: until RBrace)
-    let body_src: str = ""
+    // body until matching brace
     let depth: u64 = 0u64
-    // We'll reconstruct from original? Instead, build expression string from tokens.
-    let expr_parts: Vec<str> = Vec.new()
+    let body_tokens: Vec<Token> = Vec.new()
     while pos < n {
         if toks[pos].kind == TokenKind.RBrace && depth == 0u64 { break }
         if toks[pos].kind == TokenKind.LBrace { depth = depth + 1u64 }
         if toks[pos].kind == TokenKind.RBrace { depth = depth - 1u64 }
-        expr_parts.push(toks[pos].text.clone())
+        body_tokens.push(toks[pos].clone())
         pos = pos + 1u64
     }
-    // join
+    let js_body: str = compile_tokens(body_tokens)
+    "function ${name}(${params}) {\n${js_body}\n}"
+}
+
+pub fn compile_tokens(toks: Vec<Token>) -> str {
+    // compile a sequence of statements/expressions
+    let n: u64 = toks.len()
+    let pos: u64 = 0u64
+    let out: str = ""
+    while pos < n {
+        // skip semicolons
+        if toks[pos].kind == TokenKind.Semicolon { pos = pos + 1u64; continue }
+        if toks[pos].kind == TokenKind.KeywordLet {
+            pos = pos + 1u64
+            let vname: str = if pos < n { toks[pos].text.clone() } else { "x".clone() }
+            pos = pos + 1u64
+            // skip colon type
+            if pos < n && toks[pos].kind == TokenKind.Colon { pos = pos + 1u64; if pos < n { pos = pos + 1u64 } }
+            // expect =
+            if pos < n && toks[pos].text == "=" { pos = pos + 1u64 }
+            // collect expr until ; or } 
+            let (expr_toks, np) = collect_until(toks, pos, n)
+            pos = np
+            let src_expr: str = join_tokens(expr_toks)
+            let js_expr: str = compile_expr(src_expr)
+            out = "${out}  let ${vname} = ${js_expr};\n"
+        } else if toks[pos].kind == TokenKind.KeywordReturn {
+            pos = pos + 1u64
+            let (expr_toks, np) = collect_until(toks, pos, n)
+            pos = np
+            let src_expr: str = join_tokens(expr_toks)
+            let js_expr: str = compile_expr(src_expr)
+            out = "${out}  return ${js_expr};\n"
+        } else if toks[pos].kind == TokenKind.KeywordIf {
+            // collect condition until {
+            pos = pos + 1u64
+            let (cond_toks, np1) = collect_until_brace(toks, pos, n)
+            pos = np1
+            let cond_src: str = join_tokens(cond_toks)
+            let cond_js: str = compile_expr(cond_src)
+            // body
+            if pos < n && toks[pos].kind == TokenKind.LBrace { pos = pos + 1u64 }
+            let (body_toks, np2) = collect_block(toks, pos, n)
+            pos = np2
+            let body_js: str = compile_tokens(body_toks)
+            // else?
+            let else_js: str = ""
+            if pos < n && toks[pos].kind == TokenKind.KeywordElse {
+                pos = pos + 1u64
+                if pos < n && toks[pos].kind == TokenKind.LBrace { pos = pos + 1u64 }
+                let (eb_toks, np3) = collect_block(toks, pos, n)
+                pos = np3
+                let eb_js: str = compile_tokens(eb_toks)
+                else_js = " else {\n${eb_js}\n  }"
+            }
+            out = "${out}  if (${cond_js}) {\n${body_js}\n  }${else_js}\n"
+        } else {
+            let (expr_toks, np) = collect_until(toks, pos, n)
+            pos = np
+            let src_expr: str = join_tokens(expr_toks)
+            if src_expr.len() > 0u64 {
+                let js_expr: str = compile_expr(src_expr)
+                out = "${out}  ${js_expr};\n"
+            }
+        }
+    }
+    out
+}
+
+pub fn collect_until(toks: Vec<Token>, start: u64, n: u64) -> (Vec<Token>, u64) {
+    let pos: u64 = start
+    let acc: Vec<Token> = Vec.new()
+    let depth: u64 = 0u64
+    while pos < n {
+        if depth == 0u64 && (toks[pos].kind == TokenKind.Semicolon) { break }
+        if depth == 0u64 && toks[pos].kind == TokenKind.RBrace { break }
+        if toks[pos].kind == TokenKind.LBrace || toks[pos].kind == TokenKind.LParen { depth = depth + 1u64 }
+        if toks[pos].kind == TokenKind.RBrace || toks[pos].kind == TokenKind.RParen { if depth > 0u64 { depth = depth - 1u64 } }
+        acc.push(toks[pos].clone())
+        pos = pos + 1u64
+    }
+    (acc, pos)
+}
+
+pub fn collect_until_brace(toks: Vec<Token>, start: u64, n: u64) -> (Vec<Token>, u64) {
+    let pos: u64 = start
+    let acc: Vec<Token> = Vec.new()
+    let depth: u64 = 0u64
+    while pos < n {
+        if depth == 0u64 && toks[pos].kind == TokenKind.LBrace { break }
+        if toks[pos].kind == TokenKind.LParen { depth = depth + 1u64 }
+        if toks[pos].kind == TokenKind.RParen { if depth > 0u64 { depth = depth - 1u64 } }
+        acc.push(toks[pos].clone())
+        pos = pos + 1u64
+    }
+    (acc, pos)
+}
+
+pub fn collect_block(toks: Vec<Token>, start: u64, n: u64) -> (Vec<Token>, u64) {
+    let pos: u64 = start
+    let acc: Vec<Token> = Vec.new()
+    let depth: u64 = 0u64
+    while pos < n {
+        if toks[pos].kind == TokenKind.RBrace && depth == 0u64 { break }
+        if toks[pos].kind == TokenKind.LBrace { depth = depth + 1u64 }
+        if toks[pos].kind == TokenKind.RBrace { if depth > 0u64 { depth = depth - 1u64 } }
+        acc.push(toks[pos].clone())
+        pos = pos + 1u64
+    }
+    if pos < n && toks[pos].kind == TokenKind.RBrace { pos = pos + 1u64 }
+    (acc, pos)
+}
+
+pub fn join_tokens(toks: Vec<Token>) -> str {
+    let n: u64 = toks.len()
     let i: u64 = 0u64
-    while i < expr_parts.len() {
-        if i == 0u64 { body_src = expr_parts[i].clone() }
-        else { body_src = "${body_src} ${expr_parts[i]}" }
+    let out: str = ""
+    while i < n {
+        if i == 0u64 { out = toks[i].text.clone() }
+        else { out = "${out} ${toks[i].text}" }
         i = i + 1u64
     }
-    let js_expr: str = compile_expr(body_src)
-    "function ${name}(${params}) {\n  return ${js_expr};\n}"
+    out
 }
 
 test "compile function" {
@@ -423,4 +533,11 @@ test "compile expr string" {
 test "compile expr if" {
     let js: str = compile_expr("if x > 0 { 1 } else { 2 }")
     assert js.contains("?")
+}
+
+test "compile function multi" {
+    let src: str = "pub fn f(x: i64) -> i64 { let y = x + 1; if y > 2 { return y } else { return 0 } }"
+    let js: str = compile_function(src)
+    assert js.contains("function f")
+    assert js.contains("let y")
 }
