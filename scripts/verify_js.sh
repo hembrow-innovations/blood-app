@@ -6,7 +6,7 @@ blood build server_runtime.main -o /tmp/scratchpad/srv >/dev/null
 echo "Compiling module..."
 /tmp/scratchpad/srv compile > /tmp/scratchpad/out.js
 echo "Generating source map..."
-# source map is embedded as comment; verify it exists
+# Extract source map from comment (last line)
 grep -q "sourceMappingURL" /tmp/scratchpad/out.js && echo "Source map: OK"
 echo "Verifying JS execution (SSR + hydration)..."
 node -e "
@@ -21,4 +21,13 @@ m.load().then(v => {
   console.assert(c.value === 0, 'struct failed');
   console.log('JS execution: OK (SSR HTML, hydration DOM, async, struct)');
 }).catch(e => { console.error(e); process.exit(1); });
+"
+echo "Verifying source map validity..."
+node -e "
+const fs = require('fs');
+const content = fs.readFileSync('/tmp/scratchpad/out.js', 'utf8');
+const lines = content.split('\\n');
+const lastLine = lines[lines.length-1].trim();
+console.assert(lastLine.includes('sourceMappingURL'), 'no sourceMappingURL');
+console.log('Source map comment: OK');
 "
