@@ -177,3 +177,11 @@ pub fn not_found_path() -> str {
 test "router not found path" {
     assert not_found_path() == "/404"
 }
+
+pub fn forbidden_path() -> str {
+    "/403"
+}
+
+test "router forbidden path" {
+    assert forbidden_path() == "/403"
+}
