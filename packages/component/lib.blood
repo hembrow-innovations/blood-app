@@ -741,3 +741,18 @@ test "component reconcile full element" {
     assert ops.len() == 1u64
     assert ops[0] == "KEEP:div"
 }
+
+pub fn ssr_hydrate_full_v15(move component: str) -> str {
+    let ssr: str = "function ${component}() { return '<div data-h=\"${component}\">0</div>'; }"
+    let hyd: str = "function hydrate_${component}() { const el = document.querySelector('[data-h=\"${component}\"]'); if (el) { el.addEventListener('click', () => { el.textContent = 'hydrated'; }); return true; } return false; }"
+    "${ssr}\\n${hyd}\\nexport { ${component}, hydrate_${component} };"
+}
+
+test "component ssr hydrate full v15" {
+    let code: str = ssr_hydrate_full_v15("Counter")
+    assert code.contains("function Counter")
+    assert code.contains("function hydrate_Counter")
+    assert code.contains("addEventListener")
+    assert code.contains("querySelector")
+    assert code.contains("export")
+}
