@@ -28,6 +28,7 @@ pub enum TokenKind {
     KeywordWhile,
     KeywordFor,
     KeywordStruct,
+    KeywordType,
     KeywordEnum,
     KeywordImpl,
     KeywordMatch,
@@ -99,6 +100,7 @@ pub fn tokenize(src: str) -> Vec<Token> {
                 else if text == "while" { TokenKind.KeywordWhile }
                 else if text == "for" { TokenKind.KeywordFor }
                 else if text == "struct" { TokenKind.KeywordStruct }
+                else if text == "type" { TokenKind.KeywordType }
                 else if text == "enum" { TokenKind.KeywordEnum }
                 else if text == "impl" { TokenKind.KeywordImpl }
                 else if text == "match" { TokenKind.KeywordMatch }
@@ -824,7 +826,16 @@ pub fn compile_module(src: str) -> str {
         let is_pub: bool = if pos < n && toks[pos].kind == TokenKind.KeywordPub { true } else { false }
         if is_pub { pos = pos + 1u64 }
         if pos >= n { break }
-        if toks[pos].kind == TokenKind.KeywordStruct {
+        if toks[pos].kind == TokenKind.KeywordType {
+            pos = pos + 1u64
+            let tname: str = if pos < n { toks[pos].text.clone() } else { "T" }
+            pos = pos + 1u64
+            // skip until next top-level keyword or eof
+            while pos < n && toks[pos].kind != TokenKind.KeywordFn && toks[pos].kind != TokenKind.KeywordStruct && toks[pos].kind != TokenKind.KeywordEnum && toks[pos].kind != TokenKind.KeywordType && toks[pos].kind != TokenKind.Eof {
+                pos = pos + 1u64
+            }
+            out = "${out}// type ${tname}\n"
+        } else if toks[pos].kind == TokenKind.KeywordStruct {
             // parse struct name
             pos = pos + 1u64
             let sname: str = if pos < n { toks[pos].text.clone() } else { "S" }
@@ -1045,4 +1056,10 @@ test "compile module runnable" {
     let js: str = compile_module(src)
     assert js.contains("return")
     assert js.contains("export")
+}
+
+test "compile module type alias" {
+    let src: str = "type Percent = u64\npub fn f() -> i64 { 1 }"
+    let js: str = compile_module(src)
+    assert js.contains("function f")
 }
