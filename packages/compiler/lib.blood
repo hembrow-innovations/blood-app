@@ -368,6 +368,36 @@ pub fn parse_factor(src: str, pos: u64) -> (str, u64) {
         if pp < n && src.byte(pp) == '}' { pp = pp + 1u64 }
         return ("(/*match ${scrut}*/ ${arms})", pp)
     }
+    // for loop expression (statement-like): for i in 0..n { body } -> for (let i=0;i<n;i++) { body }
+    if b == 'f' && p + 3u64 < n && src[p..p+3u64].clone() == "for" {
+        let pp: u64 = p + 3u64
+        skip_ws(src, mut pp)
+        // variable
+        let vstart: u64 = pp
+        while pp < n && ((src.byte(pp) >= 'a' && src.byte(pp) <= 'z') || (src.byte(pp) >= 'A' && src.byte(pp) <= 'Z') || src.byte(pp) == '_') { pp = pp + 1u64 }
+        let vname: str = src[vstart..pp].clone()
+        skip_ws(src, mut pp)
+        // in
+        if pp + 2u64 <= n && src[pp..pp+2u64].clone() == "in" { pp = pp + 2u64 }
+        skip_ws(src, mut pp)
+        let (start_expr, p1) = parse_expr(src, pp)
+        pp = p1
+        // .. or ..=
+        let inclusive: bool = false
+        if pp + 3u64 <= n && src[pp..pp+3u64].clone() == "..=" { inclusive = true; pp = pp + 3u64 }
+        else if pp + 2u64 <= n && src[pp..pp+2u64].clone() == ".." { pp = pp + 2u64 }
+        skip_ws(src, mut pp)
+        let (end_expr, p2) = parse_expr(src, pp)
+        pp = p2
+        skip_ws(src, mut pp)
+        if pp < n && src.byte(pp) == '{' { pp = pp + 1u64 }
+        let (body, p3) = parse_expr(src, pp)
+        pp = p3
+        skip_ws(src, mut pp)
+        if pp < n && src.byte(pp) == '}' { pp = pp + 1u64 }
+        let cond: str = if inclusive { "${vname} <= ${end_expr}" } else { "${vname} < ${end_expr}" }
+        return ("for (let ${vname} = ${start_expr}; ${cond}; ${vname}++) { ${body}; }", pp)
+    }
     // if expression
     if b == 'i' && p + 2u64 < n && src[p..p+2u64].clone() == "if" {
         // parse if cond { then } else { else }
@@ -652,4 +682,9 @@ test "compile expr array" {
 test "compile expr match" {
     let js: str = compile_expr("match x { 1 => 2, _ => 3 }")
     assert js.contains("match x")
+}
+
+test "compile expr for" {
+    let js: str = compile_expr("for i in 0..3 { i }")
+    assert js.contains("for (let i")
 }
