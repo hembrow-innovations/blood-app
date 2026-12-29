@@ -35,7 +35,14 @@ test "server generated js" {
     assert js.contains("function add")
 }
 
-pub fn main() needs { std.sys.Net, std.sys.Poll, std.sys.Clock } fails { std.sys.IoError, http.RouteConflict } {
+pub fn main() needs { std.sys.Stdio, std.sys.Env, std.sys.Fs, std.sys.Net, std.sys.Poll, std.sys.Clock } fails { std.sys.IoError, http.RouteConflict } {
+    let args: Vec<str> = std.os.args()
+    if args.len() > 0u64 && args[0] == "compile" {
+        let src: str = "pub struct Point { x: i64, y: i64 }\npub fn add(a: i64, b: i64) -> i64 { a + b }\npub async fn fetch() -> i64 { await add(1, 2) }\npub fn make_counter() -> str { \"<div>0</div>\" }"
+        let js: str = compiler.compile_module(src)
+        std.sys.Stdio.write_out(js)?
+        return
+    }
     provide { HelloWebApp } {
         http.serve(3000u16)?
     }
@@ -224,3 +231,5 @@ test "server component ssr hydration integration" {
     assert page.contains("class Counter")
     assert page.contains("createElement")
 }
+
+
