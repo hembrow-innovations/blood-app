@@ -232,3 +232,16 @@ test "component lazy" {
     let l: Lazy = lazy("Widget")
     assert l.name == "Widget"
 }
+
+pub struct Island {
+    pub name: str,
+}
+
+pub fn island(move name: str) -> Island {
+    Island { name }
+}
+
+test "component island" {
+    let i: Island = island("Counter")
+    assert i.name == "Counter"
+}
