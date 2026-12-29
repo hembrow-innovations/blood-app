@@ -30,6 +30,9 @@ priv layer HelloWebApp: http.App needs { std.sys.Fs } {
         b.add(http.Method.Get, "/island", 24u32)?
         b.add(http.Method.Get, "/island.js", 25u32)?
         b.add(http.Method.Get, "/ppr", 26u32)?
+        b.add(http.Method.Get, "/middleware", 27u32)?
+        b.add(http.Method.Get, "/health", 28u32)?
+        b.add(http.Method.Get, "/ready", 29u32)?
     }
     fn handle(mut req: http.Request) -> http.Response {
         if http.unmatched_response(req) is .Some(res) { return res }
@@ -181,6 +184,19 @@ priv layer HelloWebApp: http.App needs { std.sys.Fs } {
                 let html: str = "<!doctype html><html><body>${rendering.ppr_hole("main", "Loading dynamic")}${rendering.ppr_resolve("main", "Resolved dynamic")}<div id='status'>PENDING</div><script>const __status = document.getElementById('status'); if (__status) { __status.textContent = 'PPR:resolved'; }</script></body></html>"
                 http.Response { status: 200u16, content_type: "text/html", headers: "", body: http.Body.Text(move html) }
             },
+            27u32 => {
+                let names: Vec<str> = Vec.new()
+                names.push("auth")
+                names.push("logger")
+                let ctx: RequestContext = request_context("GET", "/middleware")
+                let chain: str = middleware_pipeline(names, "handler")
+                let log: str = log_request(ctx.method, ctx.path, 200u64)
+                let trace: str = trace_span("request")
+                let metrics: str = metric_counter("requests", 1u64)
+                http.Response.ok("middleware:${chain}|${log}|${trace}|${metrics}")
+            },
+            28u32 => http.Response.ok(health()),
+            29u32 => http.Response.ok(ready(true)),
             _ => http.Response.ok(dispatch_server_fn("greet", "world")),
         }
     }
@@ -505,4 +521,71 @@ pub fn cache_invalidate(move key: str) needs { std.sys.Fs } fails { std.sys.IoEr
     }
     let joined: str = std.text.join(out, "\n")
     std.sys.write_text(cache_file(), joined)?
+}
+
+pub struct RequestContext {
+    pub method: str,
+    pub path: str,
+    pub status: u64,
+    pub trace_id: str,
+}
+
+pub fn request_context(move method: str, move path: str) -> RequestContext {
+    RequestContext { method, path, status: 200u64, trace_id: "trace-1" }
+}
+
+pub fn middleware_pipeline(move names: Vec<str>, move handler: str) -> str {
+    let chain: str = middleware_chain(names)
+    if chain.len() == 0u64 { handler } else { "${chain} -> ${handler}" }
+}
+
+pub fn error_response(status: u64, move message: str) -> str {
+    "HTTP ${status}: ${message}"
+}
+
+pub fn not_found_response() -> str {
+    error_response(404u64, "Not Found")
+}
+
+pub fn log_request(move method: str, move path: str, status: u64) -> str {
+    "[${method}] ${path} -> ${status}"
+}
+
+pub fn metric_counter(move name: str, value: u64) -> str {
+    "${name}=${value}"
+}
+
+pub fn trace_span(move name: str) -> str {
+    "trace:${name}"
+}
+
+pub fn ready(flag: bool) -> str {
+    if flag { "ready" } else { "not-ready" }
+}
+
+test "server middleware pipeline" {
+    let names: Vec<str> = Vec.new()
+    names.push("auth")
+    names.push("logger")
+    let out: str = middleware_pipeline(names, "handler")
+    assert out == "auth -> logger -> handler"
+}
+
+test "server request context" {
+    let ctx: RequestContext = request_context("GET", "/")
+    assert ctx.method == "GET"
+    assert ctx.trace_id == "trace-1"
+}
+
+test "server error response" {
+    assert error_response(404u64, "missing").contains("HTTP 404")
+}
+
+test "server log request" {
+    assert log_request("GET", "/", 200u64).contains("-> 200")
+}
+
+test "server ready" {
+    assert ready(true) == "ready"
+    assert ready(false) == "not-ready"
 }
