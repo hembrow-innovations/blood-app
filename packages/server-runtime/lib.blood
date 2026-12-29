@@ -20,6 +20,9 @@ priv layer HelloWebApp: http.App needs { std.sys.Fs } {
         b.add(http.Method.Get, "/stateful", 15u32)?
         b.add(http.Method.Get, "/static", 17u32)?
         b.add(http.Method.Get, "/styled", 16u32)?
+        b.add(http.Method.Get, "/http/compression", 21u32)?
+        b.add(http.Method.Get, "/http/range", 22u32)?
+        b.add(http.Method.Get, "/http/graceful", 23u32)?
         b.add(http.Method.Get, "/action", 14u32)?
         b.add(http.Method.Get, "/metadata", 18u32)?
         b.add(http.Method.Get, "/hmr", 19u32)?
@@ -132,6 +135,40 @@ priv layer HelloWebApp: http.App needs { std.sys.Fs } {
                 http.Response { status: 200u16, content_type: "text/html", headers: "", body: http.Body.Text(move html) }
             },
             20u32 => http.Response { status: 200u16, content_type: "text/event-stream", headers: "Cache-Control: no-cache\n", body: http.Body.Text(dev_server.hmr_event("app.blood")) },
+            21u32 => {
+                let bytes: Vec<u8> = std.compress.deflate.deflate(std.bytes.of_str("compression payload"))
+                http.Response { status: 200u16, content_type: "text/plain", headers: "Content-Encoding: deflate\n", body: http.Body.Bytes(bytes) }
+            },
+            22u32 => {
+                let payload: str = "abcdefghijklmnopqrstuvwxyz"
+                let bytes: Vec<u8> = std.bytes.of_str(payload)
+                let len: u64 = bytes.len()
+                match req.header("Range") {
+                    .Some(r) => {
+                        if r.starts_with("bytes=") {
+                            let spec: str = r[6u64..r.len()].clone()
+                            let dash: i64 = -1
+                            let si: u64 = 0u64
+                            while si < spec.len() {
+                                if spec.byte(si) == '-' { dash = si.to_i64(); break }
+                                si = si + 1u64
+                            }
+                            let start: u64 = if dash >= 0 { std.num.parse_u64(spec[0u64..dash.to_u64()].clone()) ?? 0u64 } else { 0u64 }
+                            let end: u64 = if dash >= 0 && dash.to_u64() + 1u64 < spec.len() { std.num.parse_u64(spec[dash.to_u64() + 1u64..spec.len()].clone()) ?? (len - 1u64) } else { len - 1u64 }
+                            if start < len && end < len && start <= end {
+                                let slice: Vec<u8> = bytes.slice(start, end + 1u64)
+                                http.Response { status: 206u16, content_type: "text/plain", headers: "Content-Range: bytes ${start}-${end}/${len}\nAccept-Ranges: bytes\n", body: http.Body.Bytes(slice) }
+                            } else {
+                                http.Response { status: 416u16, content_type: "text/plain", headers: "Content-Range: bytes */${len}\n", body: http.Body.Text("range not satisfiable") }
+                            }
+                        } else {
+                            http.Response { status: 400u16, content_type: "text/plain", headers: "", body: http.Body.Text("bad range") }
+                        }
+                    },
+                    .None => http.Response { status: 200u16, content_type: "text/plain", headers: "Accept-Ranges: bytes\n", body: http.Body.Text(payload) },
+                }
+            },
+            23u32 => http.Response.ok("graceful:draining"),
             _ => http.Response.ok(dispatch_server_fn("greet", "world")),
         }
     }

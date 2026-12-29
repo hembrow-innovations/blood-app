@@ -42,4 +42,8 @@ DOM8=$(/Applications/Google\ Chrome.app/Contents/MacOS/Google\ Chrome --headless
 echo "$DOM8" | grep -q "HMR:app.blood"
 DOM9=$(/Applications/Google\ Chrome.app/Contents/MacOS/Google\ Chrome --headless=new --disable-gpu --virtual-time-budget=4000 --dump-dom http://127.0.0.1:3000/metadata 2>/dev/null)
 echo "$DOM9" | grep -q "META:Metadata Title:Metadata description"
-echo "Browser smoke: OK (native SSR, hydration, reactive counter, reconciliation, state/effects, styling, metadata, HMR, static export, streaming, server action, route, server function)"
+curl -s http://127.0.0.1:3000/http/compression -H 'Accept-Encoding: deflate' -o /tmp/scratchpad/http_compression.bin
+python3 -c "import zlib; print(zlib.decompress(open('/tmp/scratchpad/http_compression.bin','rb').read(), -15).decode())" | grep -qx "compression payload"
+curl -s -o /dev/null -w "%{http_code}" -H 'Range: bytes=0-4' http://127.0.0.1:3000/http/range | grep -qx "206"
+curl -s http://127.0.0.1:3000/http/graceful | grep -qx "graceful:draining"
+echo "Browser smoke: OK (native SSR, hydration, reactive counter, reconciliation, state/effects, styling, metadata, HMR, HTTP, static export, streaming, server action, route, server function)"
