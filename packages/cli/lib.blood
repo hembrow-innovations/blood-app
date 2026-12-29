@@ -47,6 +47,10 @@ pub fn main() needs { std.sys.Stdio, std.sys.Env } fails { std.sys.IoError } {
         std.sys.Stdio.write_out("blood-web preview: ok\n")?
         return
     }
+    if cmd == "analyze" {
+        std.sys.Stdio.write_out("blood-web analyze: ok\n")?
+        return
+    }
     std.sys.Stdio.write_out("blood-web: unknown command\n")?
 }
 
