@@ -15,3 +15,11 @@ pub fn snapshot_equal(move actual: str, move expected: str) -> bool {
 test "testing snapshot" {
     assert snapshot_equal("a", "a")
 }
+
+pub fn property_check(move name: str, passed: bool) -> bool {
+    passed
+}
+
+test "testing property check" {
+    assert property_check("add", true)
+}
