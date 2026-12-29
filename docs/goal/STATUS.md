@@ -12,7 +12,8 @@ Phase 2/3/4/5 — Foundations (in progress)
 - Server-runtime: production server, health, log, generated JS, middleware, size limit, CORS, compression, graceful shutdown, content type, host validation, forwarded proto, timeout, connection draining, trusted proxy, websocket, HTTP/2, HTTPS, tests
 - Styling: scoping, minify, font preload, srcset, inline svg, tests
 - Bundler: minify, hash, asset url, etag, tests
-- Config: default, validate, merge, spa mode, log level, public env name, tests
+- Config: default, validate, merge, spa mode, log level, public env name, valid port, env file, tests
+- CLI: doctor, version, setup, build, start, agent sync, tests
 - 16 packages with real implementations/tests
 - All checks/tests pass
 
