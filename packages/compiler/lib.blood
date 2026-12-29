@@ -1429,3 +1429,14 @@ test "compiler compile match placeholder" {
     let js: str = compile_match("match x { 1 => 2, _ => 3 }")
     assert js.contains("switch")
 }
+
+pub fn compile_and_verify(src: str) -> bool {
+    let cm: CompiledModule = compile_with_sourcemap(src)
+    let r: SemanticResult = analyze(src)
+    r.ok && cm.js.len() > 0u64 && cm.sourcemap.contains("SOURCEMAP")
+}
+
+test "compiler compile and verify" {
+    let ok: bool = compile_and_verify("pub struct Counter { value: i64 }\npub fn render() -> str { \"<div>0</div>\" }")
+    assert ok
+}
