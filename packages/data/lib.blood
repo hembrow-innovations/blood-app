@@ -87,3 +87,11 @@ pub fn cookie_header(move name: str, move value: str) -> str {
 test "data cookie header" {
     assert cookie_header("sid", "abc").contains("Set-Cookie: sid=abc")
 }
+
+pub fn memo_key(move url: str) -> str {
+    url
+}
+
+test "data memo key" {
+    assert memo_key("u") == "u"
+}
