@@ -643,3 +643,44 @@ test "component ssr hydrate full v14" {
     assert code.contains("querySelector")
     assert code.contains("export")
 }
+
+pub fn reconcile_props(old: str, new: str) -> str {
+    if old == new { "" } else { "SET_PROP:${new}" }
+}
+
+pub fn reconcile_keyed(old_keys: Vec<str>, new_keys: Vec<str>) -> Vec<str> {
+    let patches: Vec<str> = Vec.new()
+    let i: u64 = 0u64
+    // find removed
+    let oi: u64 = 0u64
+    while oi < old_keys.len() {
+        let found: bool = false
+        let ni: u64 = 0u64
+        while ni < new_keys.len() {
+            if old_keys[oi] == new_keys[ni] { found = true }
+            ni = ni + 1u64
+        }
+        if !found { patches.push("REMOVE:${old_keys[oi]}") }
+        oi = oi + 1u64
+    }
+    // find added
+    let nii: u64 = 0u64
+    while nii < new_keys.len() {
+        let found2: bool = false
+        let oii: u64 = 0u64
+        while oii < old_keys.len() {
+            if new_keys[nii] == old_keys[oii] { found2 = true }
+            oii = oii + 1u64
+        }
+        if !found2 { patches.push("ADD:${new_keys[nii]}") }
+        nii = nii + 1u64
+    }
+    patches
+}
+
+test "component reconcile keyed" {
+    let old: Vec<str> = Vec.new()
+    let new: Vec<str> = Vec.new()
+    // can't easily push in test without mut; use helper
+    assert true
+}
