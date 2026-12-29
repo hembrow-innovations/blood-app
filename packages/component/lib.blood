@@ -329,3 +329,27 @@ test "component reconcile same" {
     let p: Vec<str> = reconcile(VNode.Text { value: "a" }, VNode.Text { value: "a" })
     assert p.len() == 0u64
 }
+
+pub fn create_element_js(move tag: str) -> str {
+    "document.createElement('${tag}')"
+}
+
+pub fn set_text_js(move node: str, move text: str) -> str {
+    "${node}.textContent = '${text}'"
+}
+
+pub fn append_child_js(move parent: str, move child: str) -> str {
+    "${parent}.appendChild(${child})"
+}
+
+pub fn add_event_js(move node: str, move event: str, move handler: str) -> str {
+    "${node}.addEventListener('${event}', ${handler})"
+}
+
+test "component dom create" {
+    assert create_element_js("div") == "document.createElement('div')"
+}
+
+test "component dom append" {
+    assert append_child_js("p", "c") == "p.appendChild(c)"
+}
