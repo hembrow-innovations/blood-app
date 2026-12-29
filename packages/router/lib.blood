@@ -90,3 +90,28 @@ test "router extract param" {
     assert extract_param("/users/{id}", "/users/42", 0u64) == "42"
     assert extract_param("/a/{x}/b/{y}", "/a/1/b/2", 1u64) == "2"
 }
+
+pub fn build_path(move pattern: str, move value: str) -> str {
+    // replace first {..} with value
+    let n: u64 = pattern.len()
+    let i: u64 = 0u64
+    let out: str = ""
+    let replaced: bool = false
+    while i < n {
+        if !replaced && pattern.byte(i) == '{' {
+            // skip until }
+            while i < n && pattern.byte(i) != '}' { i = i + 1u64 }
+            if i < n { i = i + 1u64 }
+            out = "${out}${value}"
+            replaced = true
+        } else {
+            out = "${out}${pattern[i..i+1u64].clone()}"
+            i = i + 1u64
+        }
+    }
+    out
+}
+
+test "router build path" {
+    assert build_path("/users/{id}", "42") == "/users/42"
+}
