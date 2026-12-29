@@ -779,3 +779,13 @@ pub fn source_map_json(move file: str) -> str {
 test "compiler source map json" {
     assert source_map_json("out.js").contains("source-map")
 }
+
+pub fn invalidated(old: CacheKey, new: CacheKey) -> bool {
+    !cache_hit(old, new)
+}
+
+test "compiler invalidated" {
+    let a: CacheKey = cache_key("x", "0.0.26")
+    let b: CacheKey = cache_key("y", "0.0.26")
+    assert invalidated(a, b)
+}
