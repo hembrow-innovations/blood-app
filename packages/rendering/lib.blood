@@ -96,3 +96,11 @@ pub fn open_graph(move title: str, move description: str, move image: str) -> st
 test "rendering open graph" {
     assert open_graph("T", "D", "img.png").contains("og:title")
 }
+
+pub fn robots_txt(allow: bool) -> str {
+    if allow { "User-agent: *\\nAllow: /" } else { "User-agent: *\\nDisallow: /" }
+}
+
+test "rendering robots" {
+    assert robots_txt(true).contains("Allow")
+}
