@@ -297,3 +297,35 @@ test "component server component" {
     let s: ServerComponent = server_component("Page")
     assert s.name == "Page"
 }
+
+pub fn reconcile(a: VNode, b: VNode) -> Vec<str> {
+    let patches: Vec<str> = Vec.new()
+    match (a, b) {
+        (VNode.Text { value: va }, VNode.Text { value: vb }) => {
+            if va != vb { patches.push("TEXT:${vb}") }
+        },
+        (VNode.Element { tag: ta, .. }, VNode.Element { tag: tb, .. }) => {
+            if ta != tb {
+                patches.push("REPLACE:${tb}")
+            } else {
+                // children diff by index (simplified)
+                patches.push("UPDATE:${tb}")
+            }
+        },
+        _ => {
+            patches.push("REPLACE")
+        },
+    }
+    patches
+}
+
+test "component reconcile text" {
+    let p: Vec<str> = reconcile(VNode.Text { value: "a" }, VNode.Text { value: "b" })
+    assert p.len() == 1u64
+    assert p[0] == "TEXT:b"
+}
+
+test "component reconcile same" {
+    let p: Vec<str> = reconcile(VNode.Text { value: "a" }, VNode.Text { value: "a" })
+    assert p.len() == 0u64
+}
