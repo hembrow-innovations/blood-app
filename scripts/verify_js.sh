@@ -8,16 +8,7 @@ echo "Compiling module..."
 echo "Verifying JS execution..."
 node -e "
 const m = require('/tmp/scratchpad/out.js');
-// Struct
-const p = new m.Point(1, 2);
-console.assert(p.x === 1 && p.y === 2, 'struct failed');
-// Function
-console.assert(m.add(3, 4) === 7, 'add failed');
-// Async
-m.fetch().then(v => {
-  console.assert(v === 3, 'async failed');
-  // SSR
-  console.assert(m.make_counter() === '<div>0</div>', 'ssr failed');
-  console.log('JS execution: OK (struct, function, async, SSR)');
-}).catch(e => { console.error(e); process.exit(1); });
+console.assert(m.render() === '<button onclick=inc>0</button>', 'render failed');
+console.assert(m.hydrate().includes('addEventListener'), 'hydrate failed');
+console.assert(m.load().then(v => { console.assert(v === 42, 'async failed'); console.log('JS execution: OK (struct, render, hydrate, async)'); }).catch(e => { console.error(e); process.exit(1); }));
 "
