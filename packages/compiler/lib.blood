@@ -969,3 +969,33 @@ test "compiler source map v3" {
     let m: str = source_map_v3("out.js", "in.blood", "AAAA")
     assert m.contains("SOURCEMAP")
 }
+
+@derive(std.Eq, std.Show)
+pub enum Type {
+    Int,
+    Str,
+    Bool,
+    Unknown,
+}
+
+pub fn infer_type(expr: str) -> Type {
+    let t: str = expr.trim()
+    if t.len() == 0u64 { return Type.Unknown }
+    let b: u8 = t.byte(0)
+    if b >= '0' && b <= '9' { return Type.Int }
+    if b == '"' { return Type.Str }
+    if t == "true" || t == "false" { return Type.Bool }
+    Type.Unknown
+}
+
+test "compiler infer type int" {
+    assert infer_type("42") == Type.Int
+}
+
+test "compiler infer type str" {
+    assert infer_type("\"hi\"") == Type.Str
+}
+
+test "compiler infer type bool" {
+    assert infer_type("true") == Type.Bool
+}
