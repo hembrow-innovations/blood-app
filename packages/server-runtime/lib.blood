@@ -4,17 +4,19 @@ namespace server_runtime
 priv layer HelloWebApp: http.App {
     fn routes(mut b: http.RouterBuilder) fails { http.RouteConflict } {
         b.add(http.Method.Get, "/", 0u32)?
-        b.add(http.Method.Get, "/api/hello", 1u32)?
+        b.add(http.Method.Get, "/about", 1u32)?
+        b.add(http.Method.Get, "/api/hello", 2u32)?
     }
     fn handle(mut req: http.Request) -> http.Response {
         if http.unmatched_response(req) is .Some(res) { return res }
         match req.route_id() {
             0u32 => {
                 let js: str = generated_js()
-                let html: str = "<!doctype html><html><body><script>${js}</script></body></html>"
-                http.Response.ok(move html)
+                let html: str = "<!doctype html><html><body><button>0</button><div id='bw-status'>PENDING</div><script type='module'>${js}\ntry { hydrate(); const __button = document.querySelector('button'); if (__button) { __button.click(); const __status = document.getElementById('bw-status'); if (__status) { __status.textContent = 'STATUS:' + __button.textContent; } } } catch (__e) { const __status = document.getElementById('bw-status'); if (__status) { __status.textContent = 'ERROR:' + __e; } }</script></body></html>"
+                http.Response { status: 200u16, content_type: "text/html", headers: "", body: http.Body.Text(move html) }
             },
-            _ => http.Response.ok("api hello"),
+            1u32 => http.Response.ok("<!doctype html><html><body><h1>About</h1></body></html>"),
+            _ => http.Response.ok(dispatch_server_fn("greet", "world")),
         }
     }
 }
@@ -27,18 +29,27 @@ test "server hello" {
 }
 
 pub fn generated_js() -> str {
-    compiler.compile_function("pub fn add(a: i64, b: i64) -> i64 { a + b }")
+    let src: str = r#"pub struct Counter { value: i64 }
+pub fn render() -> str { "<button>0</button>" }
+pub fn inc() -> str { let btn = document.querySelector("button"); if btn != null { btn.textContent = "1" } "ok" }
+pub fn hydrate() -> str { let btn = document.querySelector("button"); if btn != null { btn.addEventListener("click", inc) } "document.querySelector('button').addEventListener('click', inc)" }
+pub async fn load() -> i64 { await fetch_value() }
+pub fn fetch_value() -> i64 { 42 }"#
+
+    compiler.compile_module(src)
 }
 
 test "server generated js" {
     let js: str = generated_js()
-    assert js.contains("function add")
+    assert js.contains("class Counter")
+    assert js.contains("function hydrate")
+    assert js.contains("function inc")
 }
 
 pub fn main() needs { std.sys.Stdio, std.sys.Env, std.sys.Fs, std.sys.Net, std.sys.Poll, std.sys.Clock } fails { std.sys.IoError, http.RouteConflict } {
     let args: Vec<str> = std.os.args()
     if args.len() > 0u64 && args[0] == "compile" {
-        let src: str = "pub struct Counter { value: i64 }\npub fn render() -> str { \"<button onclick=inc>0</button>\" }\npub fn hydrate() -> str { \"document.querySelector('button').addEventListener('click', inc)\" }\npub async fn load() -> i64 { await fetch_value() }\npub fn fetch_value() -> i64 { 42 }"
+        let src: str = "pub struct Counter { value: i64 }\npub fn render() -> str { \"<button>0</button>\" }\npub fn inc() -> str { let btn = document.querySelector(\"button\"); if btn != null { btn.textContent = \"1\" } \"ok\" }\npub fn hydrate() -> str { let btn = document.querySelector(\"button\"); if btn != null { btn.addEventListener(\"click\", inc) } \"document.querySelector('button').addEventListener('click', inc)\" }\npub async fn load() -> i64 { await fetch_value() }\npub fn fetch_value() -> i64 { 42 }"
         let js: str = compiler.compile_module(src)
         std.sys.Stdio.write_out(js)?
         return

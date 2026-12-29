@@ -12,8 +12,8 @@ node -e "
 const m = require('/tmp/scratchpad/out.js');
 const html = m.render();
 console.assert(typeof html === 'string' && html.includes('<button'), 'SSR HTML failed');
-const hydrate = m.hydrate();
-console.assert(typeof hydrate === 'string' && hydrate.includes('addEventListener'), 'hydration failed');
+console.assert(typeof m.hydrate === 'function', 'hydration export failed');
+console.assert(require('fs').readFileSync('/tmp/scratchpad/out.js','utf8').includes('addEventListener'), 'hydration source failed');
 m.load().then(v => {
   console.assert(v === 42, 'async failed');
   const c = new m.Counter(0);

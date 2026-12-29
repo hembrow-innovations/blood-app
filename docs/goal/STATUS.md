@@ -23,3 +23,4 @@ Continue type system, component reactivity/reconciliation, router typing, data/R
 - Implemented Blood-owned agent sync, setup, doctor, project scaffolder, and source-policy scan in CLI.
 - Added templates/agent and templates/starter declarative assets.
 - Strengthened compiler backend: mut keyword, comparison operators, assignment statements, while loops, struct construction, destructuring constructor, browser smoke verification.
+- Wired native SSR hydration walking skeleton: `/`, `/about`, `/api/hello`; generated module with Counter/render/inc/hydrate/load; browser smoke verifies STATUS:1.
