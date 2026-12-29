@@ -1,6 +1,7 @@
 Package {
     name: "server-runtime"
     version: "0.1.0"
+    entry: "server_runtime.main"
     deps: [
         Dep { name: "http", source: .Blood, caps: [.Clock, .Fs, .Net, .Process, .Random, .Scheduler] }
         Dep { name: "blood-web-compiler", source: .Path { path: "../compiler" } }

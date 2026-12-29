@@ -34,3 +34,9 @@ test "server generated js" {
     let js: str = generated_js()
     assert js.contains("function add")
 }
+
+pub fn main() needs { std.sys.Net, std.sys.Poll, std.sys.Clock } fails { std.sys.IoError, http.RouteConflict } {
+    provide { HelloWebApp } {
+        http.serve(3000u16)?
+    }
+}
