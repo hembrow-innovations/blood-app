@@ -81,3 +81,13 @@ pub fn cors_header(move origin: str) -> str {
 test "server cors header" {
     assert cors_header("*").contains("Allow-Origin")
 }
+
+pub fn middleware_chain(names: Vec<str>) -> str {
+    std.text.join(names, " -> ")
+}
+
+test "server middleware chain" {
+    let v: Vec<str> = Vec.new()
+    // just empty
+    assert middleware_chain(v) == ""
+}
